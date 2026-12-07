@@ -138,10 +138,14 @@ namespace Trellis
 				return false;
 			}
 
-			Cursor.visible = true;
-			Cursor.lockState = CursorLockMode.None;
+			// the game relocks during the close fade and fighting it spins the camera
+			if (MenuHost.m_visible)
+			{
+				Cursor.visible = true;
+				Cursor.lockState = CursorLockMode.None;
 
-			MenuHost.restoreCursor();
+				MenuHost.restoreCursor();
+			}
 
 			bool capturing = MenuHost.m_visible && captureInput;
 			if (capturing)
