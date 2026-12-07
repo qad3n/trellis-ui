@@ -14,7 +14,10 @@ namespace Trellis
 		private static readonly Dictionary<string, string> kUpperTabs = new Dictionary<string, string>();
 		private static readonly Dictionary<int, float> kSubTabWidths = new Dictionary<int, float>();
 
-		internal static int drawSubTabsFixed(float x, float y, float w, string[] names, int selected, string animKey = null)
+		internal static int drawSubTabsFixed(float x, float y, float w, string[] names, int selected, string animKey = null) => Widgets.drawSubTabsFixed(x, y, w, names, selected, animKey, MenuHost.mousePosition);
+
+		// a strip inside a scroll region or sheet passes the mouse it maps so hover, clicks and the marker origin line up
+		internal static int drawSubTabsFixed(float x, float y, float w, string[] names, int selected, string animKey, Vector2 mouse)
 		{
 			const float kGap = MenuHost.kContentMargin;
 
@@ -30,7 +33,7 @@ namespace Trellis
 				Rect tabRect = RectMath.create(tabX, y, tabW, Widgets.kSubTabH);
 
 				string label = UiText.cachedMarkup(Widgets.kUpperTabs, names[i], string.Empty, string.Empty, true);
-				if (!(Widgets.scaledButton(tabRect, label, style, MenuHost.mousePosition) && i != selected))
+				if (!(Widgets.scaledButton(tabRect, label, style, mouse) && i != selected))
 					continue;
 
 				if (animKey != null)
@@ -38,7 +41,7 @@ namespace Trellis
 
 				selected = i;
 
-				MenuHost.closePopups();
+				MenuHost.closeFloats();
 			}
 
 			Rect target = RectMath.create(selected * (tabW + kGap), Widgets.kSubTabH - Widgets.kSubTabAccentThickness, tabW, Widgets.kSubTabAccentThickness);
@@ -50,7 +53,7 @@ namespace Trellis
 
 			Widgets.kSubTabWidths[key] = w;
 
-			MarkerFrame line = MenuAnimation.displayedMarker(key, target, MenuHost.mousePosition.x - x, true, barResized);
+			MarkerFrame line = MenuAnimation.displayedMarker(key, target, mouse.x - x, true, barResized);
 			Widgets.drawMarker(line, VectorMath.v2(x, y), Theme.accentBar);
 			return selected;
 		}

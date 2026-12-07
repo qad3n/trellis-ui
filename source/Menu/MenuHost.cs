@@ -241,6 +241,14 @@ namespace Trellis
 
 		internal static void closePopups()
 		{
+			MenuHost.closeFloats();
+			foreach (PopupRow popup in MenuHost.kPopups)
+				popup.m_close?.Invoke();
+		}
+
+		// a tab strip inside a host popup closes only these or it would close the popup it sits in
+		internal static void closeFloats()
+		{
 			TextInputFocus.clear();
 
 			Widgets.snapCloseDropdown();
@@ -249,9 +257,6 @@ namespace Trellis
 			Widgets.closeSliderEdit();
 
 			ColorPicker.snapClose();
-
-			foreach (PopupRow popup in MenuHost.kPopups)
-				popup.m_close?.Invoke();
 		}
 
 		internal static void cleanup()
@@ -606,6 +611,17 @@ namespace Trellis
 		}
 
 		private static Rect fadeBand(Rect viewRect, float contentW, float y) => RectMath.create(RectMath.x(viewRect) - MenuHost.kContentMargin, y, contentW + MenuHost.kContentMargin * 2f, MenuHost.kFadeHeight);
+
+		internal static void selectTab(int index)
+		{
+			if (index < 0 || index >= MenuHost.m_tabs.Length || index == MenuHost.m_activeTab)
+				return;
+
+			MenuAnimation.noteSwitch(MenuHost.kSwitchKey, MenuHost.m_activeTab, index);
+
+			MenuHost.m_activeTab = index;
+			MenuHost.closePopups();
+		}
 
 		private static void drawHeader(int tab, float x, float y, float w) => MenuHost.m_tabs[tab].m_drawHeader?.Invoke(x, y, w);
 		private static float headerHeight(int tab) => MenuHost.m_tabs[tab].m_drawHeader != null ? Widgets.kSubTabBarH : 0f;

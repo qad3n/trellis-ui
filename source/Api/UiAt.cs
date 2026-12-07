@@ -28,6 +28,7 @@ namespace Trellis
 		internal static bool collapsibleHeader(Rect rect, string animId, string text, bool expanded) => Widgets.drawCollapsibleHeader(rect, animId, text, expanded);
 		internal static void countLine(ref float y, float x, float w, int count, string noun, string innerSuffix = "", string trailing = "", TextAnchor anchor = TextAnchor.MiddleLeft) => Widgets.drawCountLine(ref y, x, w, count, noun, innerSuffix, trailing, anchor);
 		internal static int subTabs(float x, float y, float w, string[] names, int selected, string animKey = null) => Widgets.drawSubTabsFixed(x, y, w, names, selected, animKey);
+		internal static int subTabs(float x, float y, float w, string[] names, int selected, string animKey, Vector2 mouse) => Widgets.drawSubTabsFixed(x, y, w, names, selected, animKey, mouse);
 
 		internal static void emptyList(float x, float y, float w, float listH, string message) => Widgets.drawEmptyList(x, y, w, listH, message);
 		internal static void emptyState(Rect area, string title, string message = null) => Widgets.drawEmptyState(area, title, message);
