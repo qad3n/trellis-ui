@@ -18,13 +18,14 @@ namespace Trellis
 		private const float kToggleAdvance = 30f;
 		private const float kToggleY = 1f;
 		private const float kToggleSlack = 1f;
+		private const float kInkTrail = 2f;
 
 		private static readonly Dictionary<string, BoldEntry> kBoldLabels = new Dictionary<string, BoldEntry>();
 
 		private static int m_boldVersion = -1;
 
-		// bold label ink starts one slack past its rect so this is the gap a reader sees
-		internal static float toggleGap => Widgets.kToggleGap + Widgets.kToggleSlack;
+		// bold label ink ends a slack plus its trailing bearing short of the width so the reader sees the box to label gap
+		internal static float toggleGap => Widgets.kToggleGap - Widgets.kInkTrail;
 
 		internal static bool drawToggle(ref float y, float w, bool value, string label, float reserveRight = 0f, string tooltip = null, bool disabled = false)
 		{
