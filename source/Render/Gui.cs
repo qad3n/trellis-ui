@@ -7,8 +7,6 @@ namespace Trellis
 {
 	internal static class Gui
 	{
-		private const float kCoverageEpsilon = 0.004f;
-		private const float kOpaqueCoverage = 0.999f;
 		internal const float kDesignWidth = 1920f;
 
 		private static readonly EvictingCache<string, GUIContent> kContentCache = new EvictingCache<string, GUIContent>(ContentCache.kMax);
@@ -31,7 +29,6 @@ namespace Trellis
 		private static int m_layoutFrame = -1;
 		private static int m_dragFrame = -1;
 		private static bool m_passRedundant;
-		private static int m_unsnappedDepth;
 		private static float m_clipX;
 		private static float m_clipY;
 		private static readonly List<Vector2> kClipOrigins = new List<Vector2>();
@@ -136,7 +133,6 @@ namespace Trellis
 			Gui.m_passToken++;
 
 			Gui.m_passRedundant = Gui.redundant(eventType, Gui.m_frameCount);
-			Gui.resetUnsnapped();
 			Gui.resetClips();
 
 			if (!Gui.m_repainting)
@@ -159,7 +155,7 @@ namespace Trellis
 		internal static Rect snapRect(Rect rect)
 		{
 			float scale = Gui.m_matrixScale;
-			if (scale <= 0f || Gui.m_unsnappedDepth > 0)
+			if (scale <= 0f)
 				return rect;
 
 			float x = RectMath.x(rect);
@@ -179,7 +175,7 @@ namespace Trellis
 		internal static Rect snapStroke(Rect rect)
 		{
 			float scale = Gui.m_matrixScale;
-			if (scale <= 0f || Gui.m_unsnappedDepth > 0)
+			if (scale <= 0f)
 				return rect;
 
 			float x = RectMath.x(rect);
@@ -228,8 +224,6 @@ namespace Trellis
 			return RectMath.create(RectMath.x(snapped), RectMath.y(snapped), Gui.edgeThickness(RectMath.w(snapped), thickness), RectMath.h(snapped));
 		}
 
-		internal static void pushUnsnapped() => Gui.m_unsnappedDepth++;
-
 		// every clip moves the local origin and snapping must follow it onto the device grid
 		internal static void beginClip(Rect rect)
 		{
@@ -276,14 +270,6 @@ namespace Trellis
 			Gui.popOrigin();
 		}
 
-		internal static void popUnsnapped()
-		{
-			if (Gui.m_unsnappedDepth <= 0)
-				return;
-
-			Gui.m_unsnappedDepth--;
-		}
-
 		internal static Rect clampScreen(Rect rect)
 		{
 			float maxX = Gui.spaceWidth;
@@ -314,12 +300,6 @@ namespace Trellis
 				return;
 			if (RectMath.w(rect) <= 0f || RectMath.h(rect) <= 0f)
 				return;
-
-			if (Gui.m_unsnappedDepth > 0 && Gui.m_matrixScale > 0f)
-			{
-				Gui.drawFeathered(rect, texture);
-				return;
-			}
 
 			Rect snapped = Gui.snapStroke(rect);
 			if (RectMath.w(snapped) <= 0f || RectMath.h(snapped) <= 0f)
@@ -589,89 +569,6 @@ namespace Trellis
 
 			Gui.m_clipX = 0f;
 			Gui.m_clipY = 0f;
-		}
-
-		private static void resetUnsnapped()
-		{
-			if (Gui.m_unsnappedDepth == 0)
-				return;
-
-			UiLog.debug($"[Gui.resetUnsnapped] {Gui.m_unsnappedDepth} unbalanced unsnapped scope(s) at pass start");
-
-			Gui.m_unsnappedDepth = 0;
-		}
-
-		private static void drawFeathered(Rect rect, Texture texture)
-		{
-			float scale = Gui.m_matrixScale;
-
-			float width = RectMath.w(rect);
-
-			float height = RectMath.h(rect);
-
-			bool thinX = width <= height;
-
-			float thinStart = thinX ? RectMath.x(rect) : RectMath.y(rect);
-
-			float thinSize = thinX ? width : height;
-
-			float longStart = thinX ? RectMath.y(rect) : RectMath.x(rect);
-
-			float longEnd = longStart + (thinX ? height : width);
-
-			float minThin = 1f / scale;
-			if (thinSize < minThin)
-			{
-				thinStart -= (minThin - thinSize) * 0.5f;
-
-				thinSize = minThin;
-			}
-
-			float deviceStart = thinStart * scale;
-
-			float deviceEnd = deviceStart + thinSize * scale;
-
-			int firstRow = FastMath.floorToInt(deviceStart);
-
-			int lastRow = FastMath.ceilToInt(deviceEnd) - 1;
-			if (lastRow <= firstRow)
-			{
-				Gui.emitBand(texture, thinX, firstRow, firstRow + 1, longStart, longEnd, deviceEnd - deviceStart);
-				return;
-			}
-
-			Gui.emitBand(texture, thinX, firstRow, firstRow + 1, longStart, longEnd, firstRow + 1 - deviceStart);
-
-			if (lastRow > firstRow + 1)
-				Gui.emitBand(texture, thinX, firstRow + 1, lastRow, longStart, longEnd, 1f);
-
-			Gui.emitBand(texture, thinX, lastRow, lastRow + 1, longStart, longEnd, deviceEnd - lastRow);
-		}
-
-		private static void emitBand(Texture texture, bool thinX, int fromRow, int toRow, float longStart, float longEnd, float coverage)
-		{
-			if (coverage <= Gui.kCoverageEpsilon)
-				return;
-
-			float inverseScale = 1f / Gui.m_matrixScale;
-
-			float thinMin = fromRow * inverseScale;
-
-			float thinMax = toRow * inverseScale;
-
-			Rect band = thinX ? RectMath.minMax(thinMin, longStart, thinMax, longEnd) : RectMath.minMax(longStart, thinMin, longEnd, thinMax);
-			if (coverage >= Gui.kOpaqueCoverage)
-			{
-				GUI.DrawTexture(band, texture);
-				return;
-			}
-
-			Color prev = Gui.m_colorShadow;
-			Gui.color = ColorMath.fade(prev, coverage);
-
-			GUI.DrawTexture(band, texture);
-
-			Gui.color = prev;
 		}
 
 		private static GUIContent plainContent(string text)
