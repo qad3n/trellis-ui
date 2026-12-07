@@ -59,6 +59,12 @@
 		[Config]
 		public static bool TooltipMotion = true;
 
+		[Config]
+		public static int OpenMotion;
+
+		[Config]
+		public static int CloseMotion;
+
 		internal static bool hoverEnabled => AnimationConfig.Enabled && AnimationConfig.HoverFeedback;
 		internal static bool pressEnabled => AnimationConfig.Enabled && AnimationConfig.PressFeedback;
 		internal static bool tabsEnabled => AnimationConfig.Enabled && AnimationConfig.TabTransitions;

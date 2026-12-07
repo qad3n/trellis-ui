@@ -218,9 +218,12 @@ namespace Trellis
 
 			MenuHost.snapWindow();
 
+			float fade = MenuHost.displayFade;
+			MenuHost.applyMotion(fade);
+
 			Color prevColor = Gui.color;
 
-			Gui.color = ColorMath.withAlpha(ColorMath.kWhite, MenuHost.displayFade * Theme.menuAlpha);
+			Gui.color = ColorMath.withAlpha(ColorMath.kWhite, fade * Theme.menuAlpha);
 
 			try
 			{
@@ -289,6 +292,32 @@ namespace Trellis
 
 			MenuHost.m_activeTab = index;
 			MenuHost.closePopups();
+		}
+
+		// runs after the window snaps so screen clamping never sees the animated scale
+		private static void applyMotion(float fade)
+		{
+			float remaining = 1f - fade;
+			bool still = remaining <= 0f || !AnimationConfig.windowEnabled || AnimationConfig.ReducedMotion;
+			if (still)
+				return;
+
+			MenuMotion motion = MenuMotion.at(MenuHost.m_visible ? AnimationConfig.OpenMotion : AnimationConfig.CloseMotion);
+
+			float scale = 1f + (motion.scale - 1f) * remaining;
+
+			float shiftX = motion.shiftX * MenuHost.winW * remaining;
+
+			float shiftY = motion.shiftY * MenuHost.winH * remaining;
+
+			float pivotX = RectMath.centerX(MenuHost.windowRect);
+
+			float pivotY = RectMath.centerY(MenuHost.windowRect);
+
+			Gui.matrix = LayoutMath.scaleAt(MatrixMath.multiply(MenuHost.m_matrix, MatrixMath.translation(VectorMath.v3(shiftX, shiftY, 0f))), scale, pivotX, pivotY);
+
+			Vector2 mouse = MenuHost.mousePosition;
+			MenuHost.mousePosition = LayoutMath.unscaleAt(mouse.x - shiftX, mouse.y - shiftY, scale, pivotX, pivotY);
 		}
 
 		// a widget that throws mid draw leaves scroll views and groups half wound
