@@ -672,7 +672,7 @@ namespace Trellis
 		private static void renderHint(Rect rect, string hint, GUIStyle style)
 		{
 			Color saved = Gui.color;
-			Gui.color = ColorMath.fade(saved, ThemeConstants.Chrome.kHintAlpha);
+			Gui.color = ColorMath.fade(saved, Theme.hintAlpha);
 			Gui.label(rect, hint, MenuTextEditor.plainStyle(style));
 			Gui.color = saved;
 		}

@@ -198,6 +198,17 @@ namespace Trellis
 			internal const float kTargetLuminance = 0.55f;
 		}
 
+		private static class Contrast
+		{
+			internal const float kText = 4.5f;
+		}
+
+		private static class ControlArc
+		{
+			// any positive radius rises to the smallest arc BoxMetrics draws cleanly
+			internal const float kFloor = 1f;
+		}
+
 		private static class OnAccent
 		{
 			internal const float kLightLuminance = 0.4f;
@@ -261,6 +272,8 @@ namespace Trellis
 		}
 
 		internal static float cornerR { get; private set; }
+		internal static float controlR { get; private set; }
+		internal static float hintAlpha { get; private set; } = 1f;
 		internal static float borderWidth { get; private set; } = 1f;
 		internal static Texture2D edgeLineH { get; private set; }
 		internal static Texture2D edgeLineV { get; private set; }
@@ -627,7 +640,7 @@ namespace Trellis
 			return null;
 		}
 
-		internal static void drawChrome(Rect rect, WidgetChrome chrome, float hoverT, bool active) => Theme.drawChromeState(rect, chrome, hoverT, active, Theme.cornerR);
+		internal static void drawChrome(Rect rect, WidgetChrome chrome, float hoverT, bool active) => Theme.drawChromeState(rect, chrome, hoverT, active, Theme.controlR);
 		internal static void drawThumb(Rect rect, float hoverT, bool dragging) => Theme.drawChromeState(rect, Theme.kThumbChrome, hoverT, dragging, FastMath.min(RectMath.w(rect), RectMath.h(rect)) * 0.5f);
 
 		internal static void drawCheckbox(Rect rect, float onT, float hoverT)
@@ -642,10 +655,10 @@ namespace Trellis
 			Color onFill = ColorMath.lerpVisible(Theme.kCheckOn.m_normalFill, Theme.kCheckOn.m_hoverFill, hoverT);
 
 			Color onBorder = ColorMath.lerpVisible(Theme.kCheckOn.m_normalBorder, Theme.kCheckOn.m_hoverBorder, hoverT);
-			Theme.drawRoundedBox(rect, ColorMath.lerpVisible(offFill, onFill, onT), ColorMath.lerpVisible(offBorder, onBorder, onT), Theme.cornerR, Theme.borderWidth);
+			Theme.drawRoundedBox(rect, ColorMath.lerpVisible(offFill, onFill, onT), ColorMath.lerpVisible(offBorder, onBorder, onT), Theme.controlR, Theme.borderWidth);
 		}
 
-		internal static void drawField(Rect rect, bool hovered, bool focused) => Theme.drawChromeState(rect, Theme.kFieldChrome, hovered ? 1f : 0f, focused, Theme.cornerR);
+		internal static void drawField(Rect rect, bool hovered, bool focused) => Theme.drawChromeState(rect, Theme.kFieldChrome, hovered ? 1f : 0f, focused, Theme.controlR);
 
 		internal static GUIStyle derive(GUIStyle source)
 		{
@@ -892,6 +905,17 @@ namespace Trellis
 		{
 			Theme.cornerR = FastMath.clamp(ThemeConfig.CornerRadius, ThemeConfig.Limits.kMinRadius, ThemeConfig.Limits.kMaxRadius);
 			Theme.borderWidth = FastMath.clamp(ThemeConfig.BorderWidth, ThemeConfig.Limits.kMinBorderWidth, ThemeConfig.Limits.kMaxBorderWidth);
+			Theme.controlR = Theme.controlRadius();
+		}
+
+		// a control sits a block pad inside its block so its arc has to nest inside the block arc
+		private static float controlRadius()
+		{
+			if (Theme.cornerR <= 0f)
+				return 0f;
+
+			float nested = LayoutMath.nestedRadius(Theme.cornerR, MenuHost.kContentPad, MenuHost.kContentPad, Theme.cornerR);
+			return FastMath.max(nested, ControlArc.kFloor);
 		}
 
 		private static void buildChrome()
@@ -968,6 +992,7 @@ namespace Trellis
 			Theme.m_caretNormal = Text.m_secondary;
 			Theme.m_caretHover = Text.m_primary;
 			Theme.buildChrome();
+			Theme.hintAlpha = FastMath.max(ColorMath.contrastAlpha(Text.m_primary, Theme.kFieldChrome.m_normalFill, Contrast.kText), ColorMath.contrastAlpha(Text.m_primary, Theme.kFieldChrome.m_activeFill, Contrast.kText));
 			foreach (Action hook in Theme.kRebuildHooks)
 				hook();
 		}
@@ -1260,6 +1285,7 @@ namespace Trellis
 			Gui.drawStroke(Theme.accentRect(box, insetX, thickness), color);
 		}
 
+		// the stripe lays over the frame top run between the arcs so the box keeps one top line
 		private static Rect accentRect(in BoxMetrics box, float insetX, float thickness)
 		{
 			float inset = FastMath.max(insetX, box.m_radius);

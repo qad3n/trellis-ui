@@ -48,6 +48,8 @@ namespace Trellis
 			internal const float kNoSaturation = 0f;
 			internal const float kSaturationDecay = 0.5f;
 			internal const float kMinSaturation = 0.01f;
+			// wcag flare term that keeps the ratio finite on pure black
+			internal const float kFlare = 0.05f;
 		}
 
 		// the Color ctor is an interop invoke
@@ -123,6 +125,33 @@ namespace Trellis
 		internal static Color linearToGamma(Color color) => ColorMath.rgba(ColorMath.linearToGamma(color.r), ColorMath.linearToGamma(color.g), ColorMath.linearToGamma(color.b), color.a);
 		internal static float linearLuminance(float red, float green, float blue) => Luminance.kRedWeight * red + Luminance.kGreenWeight * green + Luminance.kBlueWeight * blue;
 		internal static float relativeLuminance(Color color) => Luminance.kRedWeight * ColorMath.gammaToLinear(color.r) + Luminance.kGreenWeight * ColorMath.gammaToLinear(color.g) + Luminance.kBlueWeight * ColorMath.gammaToLinear(color.b);
+
+		internal static float contrast(Color a, Color b)
+		{
+			float lumaA = ColorMath.relativeLuminance(a);
+
+			float lumaB = ColorMath.relativeLuminance(b);
+			return (FastMath.max(lumaA, lumaB) + Luminance.kFlare) / (FastMath.min(lumaA, lumaB) + Luminance.kFlare);
+		}
+
+		// full alpha when even an opaque top falls short of the ratio
+		internal static float contrastAlpha(Color top, Color bottom, float ratio)
+		{
+			Color opaqueBottom = ColorMath.withAlpha(bottom, 1f);
+
+			float high = 1f;
+
+			float low = 0f;
+			for (int step = 0; step < Luminance.kSolveSteps; step++)
+			{
+				float mid = (low + high) * 0.5f;
+				if (ColorMath.contrast(ColorMath.over(ColorMath.withAlpha(top, mid), opaqueBottom), opaqueBottom) < ratio)
+					low = mid;
+				else
+					high = mid;
+			}
+			return high;
+		}
 
 		internal static Color hsvAtLuminance(float hue, float saturation, float targetLuminance, float alpha)
 		{

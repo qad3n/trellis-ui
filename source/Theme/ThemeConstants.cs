@@ -30,7 +30,6 @@
 		{
 			internal const float kDisabledAlpha = 0.35f;
 			internal const float kInactiveAlpha = 0.5f;
-			internal const float kHintAlpha = 0.45f;
 			internal const float kSelectionAlpha = 0.35f;
 			internal const float kCaptureAlpha = 0.16f;
 			internal const float kConflictAlpha = 0.22f;
