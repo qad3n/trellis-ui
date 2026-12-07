@@ -33,6 +33,10 @@ namespace Trellis
 		internal static void emptyList(float x, float y, float w, float listH, string message) => Widgets.drawEmptyList(x, y, w, listH, message);
 		internal static void emptyState(Rect area, string title, string message = null) => Widgets.drawEmptyState(area, title, message);
 		internal static bool emptyStateAction(Rect area, string title, string message, string actionLabel) => Widgets.drawEmptyStateAction(area, title, message, actionLabel);
+		internal static void emptyStateRow(Rect area, string title, string message, float actionsH, Action<Rect> drawActions) => Widgets.drawEmptyStateRow(area, title, message, actionsH, drawActions);
+		internal static float emptyStateInnerWidth(float areaW) => Widgets.emptyStateInnerWidth(areaW);
+		internal static float emptyStateWidth(float actionsW) => Widgets.emptyStateWidth(actionsW);
+		internal static float emptyStateHeight(float areaW, string message, float actionsH) => Widgets.emptyStateHeight(areaW, message, actionsH);
 		internal static void progress(string key, Rect area, float ratio, bool indeterminate) => Widgets.drawProgressBar(key, area, ratio, indeterminate);
 		internal static void marker(in MarkerFrame frame, Texture texture) => Widgets.drawMarker(frame, texture);
 		internal static void marker(in MarkerFrame frame, Vector2 offset, Texture texture) => Widgets.drawMarker(frame, offset, texture);
