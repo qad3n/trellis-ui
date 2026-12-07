@@ -1016,7 +1016,6 @@ namespace Trellis
 					MenuHost.noteHovered(id, blockRect);
 
 				Theme.drawBlockBg(blockRect);
-				Theme.drawTopAccent(blockRect, Theme.accentFaint);
 
 				float hopGlow = MenuAnimation.hopGlow(id);
 				if (hopGlow > 0f)

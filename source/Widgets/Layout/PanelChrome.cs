@@ -23,7 +23,9 @@ namespace Trellis
 		internal static void drawCardBg(Rect cardRect, Color accentColor)
 		{
 			Theme.drawBlockBg(cardRect);
-			Theme.drawTopAccent(cardRect, accentColor);
+
+			// a see through stripe would split into border and fill rows so it carries the border under it
+			Theme.drawTopAccent(cardRect, GraphicsInfo.guiOver(accentColor, Theme.blockBorder));
 		}
 
 		internal static void drawPopupTitle(Rect headerRect, float pad, float badgesLeft, string title, GUIStyle titleStyle)

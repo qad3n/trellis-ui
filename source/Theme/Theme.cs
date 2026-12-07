@@ -238,7 +238,6 @@ namespace Trellis
 
 		private static class TopAccent
 		{
-			internal const float kInsetX = 6f;
 			internal const float kThickness = 2f;
 		}
 
@@ -564,8 +563,8 @@ namespace Trellis
 
 		internal static Color dragTint(float progress) => ColorMath.fade(Theme.m_accent, Theme.accentAlpha(ThemeConstants.kAlphaFaint) * FastMath.clamp01(progress));
 		internal static Color hopTint(float progress) => ColorMath.fade(Theme.m_accent, Theme.accentAlpha(ThemeConstants.kAlphaGlow) * FastMath.clamp01(progress));
-		internal static void drawTopAccent(Rect boxRect, Texture texture) => Theme.drawTopAccent(boxRect, texture, TopAccent.kInsetX, TopAccent.kThickness);
-		internal static void drawTopAccent(Rect boxRect, Color color) => Theme.drawTopAccent(boxRect, color, TopAccent.kInsetX, TopAccent.kThickness);
+		internal static void drawTopAccent(Rect boxRect, Texture texture) => Theme.drawTopAccent(boxRect, texture, 0f, TopAccent.kThickness);
+		internal static void drawTopAccent(Rect boxRect, Color color) => Theme.drawTopAccent(boxRect, color, 0f, TopAccent.kThickness);
 
 		internal static void drawTopAccent(Rect boxRect, Texture texture, float insetX, float thickness)
 		{
