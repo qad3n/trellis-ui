@@ -212,6 +212,8 @@ namespace Trellis
 		private const int kFlatSize = 2;
 
 		internal static readonly Color kSelectionTint = ColorMath.rgba(0.55f, 0.55f, 0.55f, 0.28f);
+		// verdana caps sit half a pixel under the imgui line centre and snapping rounds them a pixel low
+		private static readonly Vector2 kTextLift = VectorMath.v2(0f, -1f);
 		private static readonly WidgetChrome kButtonChrome = new WidgetChrome();
 		private static readonly WidgetChrome kDangerChrome = new WidgetChrome();
 		private static readonly WidgetChrome kPopupChrome = new WidgetChrome();
@@ -1144,7 +1146,7 @@ namespace Trellis
 			Theme.espLabel.richText = true;
 			Theme.espShadow = Theme.recolor(Theme.espLabel, () => ColorMath.kBlack);
 			Theme.espShadow.font = ShadowFont.of(font);
-			Theme.textField = Theme.createStyle(font, FontSizes.kCompact, () => Text.m_primary);
+			Theme.textField = Theme.createEditStyle(font, FontSizes.kCompact, () => Text.m_primary);
 			Theme.textField.alignment = TextAnchor.MiddleLeft;
 			Theme.textField.padding = new RectOffset(Theme.Pad.kFieldLeft, Theme.Pad.kFieldRight, Theme.Pad.kFieldTop, Theme.Pad.kFieldBottom);
 			Theme.textField.clipping = TextClipping.Clip;
@@ -1180,15 +1182,15 @@ namespace Trellis
 			Theme.logLabel.richText = false;
 			Theme.logBold = Theme.recolor(Theme.logLabel, () => Text.m_primary);
 			Theme.logBold.fontStyle = FontStyle.Bold;
-			Theme.codeLabel = Theme.createStyle(font, FontSizes.kSmall, () => Text.m_primary);
+			Theme.codeLabel = Theme.createEditStyle(font, FontSizes.kSmall, () => Text.m_primary);
 			Theme.codeLabel.wordWrap = false;
 			Theme.codeLabel.richText = true;
 			Theme.codeLabel.clipping = TextClipping.Clip;
-			Theme.codeGutter = Theme.createStyle(font, FontSizes.kSmall, Theme.secondaryEdge);
+			Theme.codeGutter = Theme.createEditStyle(font, FontSizes.kSmall, Theme.secondaryEdge);
 			Theme.codeGutter.wordWrap = false;
 			Theme.codeGutter.richText = false;
 			Theme.codeGutter.alignment = TextAnchor.MiddleRight;
-			Theme.codeField = Theme.createStyle(font, FontSizes.kSmall, () => Text.m_primary);
+			Theme.codeField = Theme.createEditStyle(font, FontSizes.kSmall, () => Text.m_primary);
 			Theme.codeField.alignment = TextAnchor.MiddleLeft;
 			Theme.codeField.padding = new RectOffset(Theme.Pad.kCodeLeft, Theme.Pad.kCodeRight, 0, 0);
 			Theme.codeField.clipping = TextClipping.Clip;
@@ -1370,6 +1372,14 @@ namespace Trellis
 		private static Vector4 uniformRadii(float radius) => VectorMath.v4(radius, radius, radius, radius);
 
 		private static GUIStyle createStyle(Font font, int size, Func<Color> textColor)
+		{
+			GUIStyle style = Theme.createEditStyle(font, size, textColor);
+			style.contentOffset = Theme.kTextLift;
+			return style;
+		}
+
+		// editors place their caret from the line box so their text keeps the plain imgui position
+		private static GUIStyle createEditStyle(Font font, int size, Func<Color> textColor)
 		{
 			GUIStyle style = new GUIStyle();
 			if (Live.alive(font))
