@@ -31,7 +31,7 @@ namespace Trellis
 					float coverage = ShapeRaster.sampleCoverage(geometry, dx, dy, expand);
 
 					byte alpha = ColorMath.toByte(coverage);
-					pixels[y * size + x] = ColorMath.rgba32(255, 255, 255, alpha);
+					pixels[y * size + x] = ColorMath.rgba32(byte.MaxValue, byte.MaxValue, byte.MaxValue, alpha);
 				}
 			}
 
@@ -46,7 +46,7 @@ namespace Trellis
 
 		private static float sampleCoverage(in CrosshairSpec geometry, float dx, float dy, float expand)
 		{
-			float coverage = ShapeRaster.shapeCoverage(geometry, dx, dy, expand);
+			float coverage = ShapeRaster.coverage(geometry, dx, dy, expand);
 			if (geometry.m_centerDot)
 			{
 				float distance = VectorMath.distance2D(dx, dy);
@@ -56,7 +56,7 @@ namespace Trellis
 			return coverage;
 		}
 
-		private static float shapeCoverage(in CrosshairSpec geometry, float dx, float dy, float expand)
+		private static float coverage(in CrosshairSpec geometry, float dx, float dy, float expand)
 		{
 			switch (geometry.m_shape)
 			{

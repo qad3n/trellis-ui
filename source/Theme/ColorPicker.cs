@@ -9,44 +9,6 @@ namespace Trellis
 {
 	internal static class ColorPicker
 	{
-		private const float kDragEpsilon = 0.0001f;
-		private const string kSpeedLabel = "<b>Speed</b>";
-		private const float kAlphaW = Layout.kSvSize + Layout.kHueGap + Layout.kHueWidth + Layout.kPreviewGap + Layout.kPreviewSize;
-		private const float kPopupW = Layout.kPopupPad * 2 + Layout.kSvSize + Layout.kHueGap + Layout.kHueWidth + Layout.kPreviewGap + Layout.kPreviewSize;
-		private const float kBaseH = Layout.kPopupPad * 2 + Layout.kSvSize + Layout.kAlphaGap + Layout.kAlphaH + Layout.kHexGap + Layout.kHexRowH + Layout.kRainbowGap + Layout.kRainbowRowH;
-		private const float kSpeedExtra = Layout.kSpeedGap + Layout.kSpeedRowH;
-
-		private static readonly Color kClearBlack = ColorMath.rgba(0f, 0f, 0f, 0f);
-		private static readonly Color kClearWhite = ColorMath.rgba(1f, 1f, 1f, 0f);
-		private static readonly Dictionary<string, PickerState> kStates = new Dictionary<string, PickerState>();
-		private static readonly Dictionary<string, bool> kRainbowEnabled = new Dictionary<string, bool>();
-		private static readonly Dictionary<string, float> kRainbowSpeeds = new Dictionary<string, float>();
-		private static readonly Dictionary<string, Color> kResolveCache = new Dictionary<string, Color>();
-		private static readonly Regex kEntryRegex = new Regex(@"(?<id>[^=;:]+)=(?<flag>[01]):(?<speed>[^;]+)", RegexOptions.Compiled);
-
-		private static int m_cacheFrame = -1;
-
-		[Config]
-		private static string rainbowState = string.Empty;
-
-		private static Texture2D m_hueTexture;
-		private static Texture2D m_checkerTexture;
-		private static Texture2D m_satOverlay;
-		private static Texture2D m_valueOverlay;
-		private static Texture2D m_alphaOverlay;
-		private static string m_activeId;
-		private static string m_activeAnim;
-		private static string m_fadingId;
-		private static Rect m_anchorRect;
-		private static Vector2 m_blockOffset;
-		private static bool m_popupEntered;
-		private static bool m_justOpened;
-		private static bool m_dragSv;
-		private static bool m_dragHue;
-		private static bool m_dragAlpha;
-		private static bool m_dragSpeed;
-		private static Rect m_lastRect;
-
 		private static class Layout
 		{
 			internal const float kPopupPad = 12f;
@@ -57,25 +19,25 @@ namespace Trellis
 			internal const float kAlphaH = 14f;
 			internal const float kPreviewSize = 40f;
 			internal const float kPreviewGap = 14f;
-			internal const float kHexRowH = 20f;
+			internal const float kHexH = 20f;
 			internal const float kHexGap = 8f;
-			internal const float kRainbowRowH = 22f;
+			internal const float kRainbowH = 22f;
 			internal const float kRainbowGap = 8f;
 			internal const float kCheckSize = 16f;
 			internal const float kCheckGap = 8f;
-			internal const float kSpeedRowH = 18f;
+			internal const float kSpeedH = 18f;
 			internal const float kSpeedGap = 6f;
-			internal const float kSpeedLabelW = 56f;
-			internal const float kSpeedValueW = 48f;
+			internal const float kSpeedLabel = 56f;
+			internal const float kSpeedValue = 48f;
 			internal const float kSwatchSize = 22f;
 			// toggle rows draw their content one pixel down
-			internal const float kSwatchNudgeY = 1f;
+			internal const float kSwatchY = 1f;
 			internal const float kLabelW = 110f;
 			// same pitch as a toggle row so stacked swatches keep the gap under a toggle swatch
 			internal const float kRowH = 30f;
 			internal const float kHashW = 14f;
 			internal const float kSwatchGap = 8f;
-			internal const float kInlineMinX = 120f;
+			internal const float kInlineX = 120f;
 			internal const float kHitExtra = 84f;
 			internal const float kAnchorGap = 6f;
 			internal const float kTrackGap = 4f;
@@ -127,7 +89,7 @@ namespace Trellis
 			internal const int kRgbaLength = 8;
 		}
 
-		private sealed class PickerState
+		private sealed class State
 		{
 			internal readonly string m_hexControl;
 			internal readonly string m_rainbowCheck;
@@ -141,7 +103,7 @@ namespace Trellis
 			internal string m_cachedHex = string.Empty;
 			internal Color m_hexColor;
 
-			internal PickerState(string id)
+			internal State(string id)
 			{
 				m_hexControl = $"cp_hex_{id}";
 				m_rainbowCheck = $"cp_rainbow:{id}";
@@ -149,14 +111,14 @@ namespace Trellis
 			}
 		}
 
-		private readonly struct PickerRects
+		private readonly struct Rects
 		{
 			internal readonly Rect m_sv;
 			internal readonly Rect m_hue;
 			internal readonly Rect m_alpha;
 			internal readonly Rect m_preview;
 
-			internal PickerRects(Rect popupRect)
+			internal Rects(Rect popupRect)
 			{
 				m_sv = RectMath.create(RectMath.x(popupRect) + Layout.kPopupPad, RectMath.y(popupRect) + Layout.kPopupPad, Layout.kSvSize, Layout.kSvSize);
 				m_hue = RectMath.create(RectMath.xMax(m_sv) + Layout.kHueGap, RectMath.y(m_sv), Layout.kHueWidth, Layout.kSvSize);
@@ -164,6 +126,44 @@ namespace Trellis
 				m_preview = RectMath.create(RectMath.xMax(m_hue) + Layout.kPreviewGap, RectMath.y(m_sv), Layout.kPreviewSize, Layout.kSvSize);
 			}
 		}
+
+		private const float kDragEpsilon = 0.0001f;
+		private const string kSpeedLabel = "<b>Speed</b>";
+		private const float kAlphaW = Layout.kSvSize + Layout.kHueGap + Layout.kHueWidth + Layout.kPreviewGap + Layout.kPreviewSize;
+		private const float kPopupW = Layout.kPopupPad * 2 + Layout.kSvSize + Layout.kHueGap + Layout.kHueWidth + Layout.kPreviewGap + Layout.kPreviewSize;
+		private const float kBaseH = Layout.kPopupPad * 2 + Layout.kSvSize + Layout.kAlphaGap + Layout.kAlphaH + Layout.kHexGap + Layout.kHexH + Layout.kRainbowGap + Layout.kRainbowH;
+		private const float kSpeedExtra = Layout.kSpeedGap + Layout.kSpeedH;
+
+		private static readonly Color kClearBlack = ColorMath.rgba(0f, 0f, 0f, 0f);
+		private static readonly Color kClearWhite = ColorMath.rgba(1f, 1f, 1f, 0f);
+		private static readonly Dictionary<string, State> kStates = new Dictionary<string, State>();
+		private static readonly Dictionary<string, bool> kRainbowEnabled = new Dictionary<string, bool>();
+		private static readonly Dictionary<string, float> kRainbowSpeeds = new Dictionary<string, float>();
+		private static readonly Dictionary<string, Color> kResolveCache = new Dictionary<string, Color>();
+		private static readonly Regex kEntryRegex = new Regex(@"(?<id>[^=;:]+)=(?<flag>[01]):(?<speed>[^;]+)", RegexOptions.Compiled);
+
+		private static int m_cacheFrame = -1;
+
+		[Config]
+		private static string rainbowState = string.Empty;
+
+		private static Texture2D m_hueTexture;
+		private static Texture2D m_checkerTexture;
+		private static Texture2D m_satOverlay;
+		private static Texture2D m_valueOverlay;
+		private static Texture2D m_alphaOverlay;
+		private static string m_activeId;
+		private static string m_activeAnim;
+		private static string m_fadingId;
+		private static Rect m_anchorRect;
+		private static Vector2 m_blockOffset;
+		private static bool m_popupEntered;
+		private static bool m_justOpened;
+		private static bool m_dragSv;
+		private static bool m_dragHue;
+		private static bool m_dragAlpha;
+		private static bool m_dragSpeed;
+		private static Rect m_lastRect;
 
 		internal static bool popupOpen => ColorPicker.m_activeId != null;
 		internal static string activeAnim => ColorPicker.m_activeAnim;
@@ -183,7 +183,7 @@ namespace Trellis
 		}
 
 		// a colour that moved to a new picker id keeps its saved rainbow
-		internal static void renameRainbow(string from, string to) => ColorPicker.rainbowState = ColorPicker.kEntryRegex.Replace(ColorPicker.rainbowState ?? string.Empty, match => match.Groups["id"].Value == from ? to + match.Value.Substring(from.Length) : match.Value);
+		internal static void renameRainbow(string from, string to) => ColorPicker.rainbowState = ColorPicker.kEntryRegex.Replace(ColorPicker.rainbowState ?? string.Empty, (Match match) => match.Groups["id"].Value == from ? to + match.Value.Substring(from.Length) : match.Value);
 
 		internal static string captureRainbow(string[] ids)
 		{
@@ -222,7 +222,7 @@ namespace Trellis
 
 			float hue = EasingMath.rainbowHue(Gui.unscaledTime, speed);
 
-			Color rainbow = ColorMath.hsvToColor(hue, HueSweep.kSaturation, HueSweep.kValue, stored.a);
+			Color rainbow = ColorMath.fromHsv(hue, HueSweep.kSaturation, HueSweep.kValue, stored.a);
 			ColorPicker.kResolveCache[id] = rainbow;
 			return rainbow;
 		}
@@ -237,7 +237,7 @@ namespace Trellis
 			float hue = EasingMath.rainbowHue(Gui.unscaledTime, speed);
 
 			hue = FastMath.floor(hue / hueStep) * hueStep;
-			return ColorMath.hsvToColor(hue, HueSweep.kSaturation, HueSweep.kValue, stored.a);
+			return ColorMath.fromHsv(hue, HueSweep.kSaturation, HueSweep.kValue, stored.a);
 		}
 
 		internal static void onConfigLoaded()
@@ -249,20 +249,18 @@ namespace Trellis
 			ColorPicker.parseState(ColorPicker.rainbowState, null);
 		}
 
-		internal static void onBeforeConfigSave()
+		internal static void save()
 		{
 			StringBuilder text = new StringBuilder();
 			foreach (KeyValuePair<string, bool> pair in ColorPicker.kRainbowEnabled)
-			{
 				ColorPicker.appendEntry(text, pair.Key, pair.Value, ColorPicker.clampedSpeed(pair.Key));
-			}
 
 			ColorPicker.rainbowState = text.ToString();
 		}
 
 		internal static void drawRow(string id, ref float y, float w, string label, ref Color color)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, Widgets.RowPrefix.kColor, label);
+			RowFlow.Scope row = Widgets.beginRow(ref y, Widgets.RowPrefix.kColor, label);
 
 			ColorPicker.syncState(id, ref color);
 
@@ -273,61 +271,53 @@ namespace Trellis
 			float swatchX = w - MenuHost.kSwatchW;
 
 			float labelW = FastMath.max(Layout.kLabelW, swatchX - Layout.kSwatchGap);
-			float swatchY = y + Layout.kSwatchNudgeY;
+			float swatchY = y + Layout.kSwatchY;
 			UiText.fittedLabel(RectMath.create(offsetX, offsetY + swatchY, labelW, Layout.kSwatchSize), UiText.bold(label), Theme.label, TextAnchor.MiddleLeft);
 
 			Rect drawRect = RectMath.create(offsetX + swatchX, offsetY + swatchY, Layout.kSwatchSize, Layout.kSwatchSize);
 			ColorPicker.drawSwatch(drawRect, ColorPicker.resolve(id, color));
 
-			if (Gui.enabled && RectMath.contains(drawRect, MenuHost.scrollMouse) && MenuHost.mouseDown0)
+			bool clicked = Gui.enabled && RectMath.contains(drawRect, MenuHost.scrollMouse) && MenuHost.mouseDown0;
+			if (clicked)
 				ColorPicker.openPopup(id, RectMath.create(swatchX, swatchY, Layout.kSwatchSize, Layout.kSwatchSize));
 
 			y += Layout.kRowH;
 			Widgets.endRow(ref y, ref row);
 		}
 
-		private static void syncState(string id, ref Color color)
-		{
-			PickerState state = ColorPicker.stateFor(id, color);
-			ColorPicker.readColor(state, color);
-
-			color = ColorMath.hsvToColor(state.m_hue, state.m_sat, state.m_value, state.m_alpha);
-			state.m_lastColor = color;
-		}
-
-		internal static void drawInline(string id, float x, float y, float w, ref Color color, float maxHitW = 0f)
+		internal static void drawInline(string id, float x, float y, float w, ref Color color, float maxHit = 0f)
 		{
 			ColorPicker.syncState(id, ref color);
 
-			if (x < Layout.kInlineMinX)
-				x = Layout.kInlineMinX;
+			if (x < Layout.kInlineX)
+				x = Layout.kInlineX;
 
 			float offsetX = MenuHost.m_blockOffset.x;
 
 			float offsetY = MenuHost.m_blockOffset.y;
 
-			Rect drawRect = RectMath.create(offsetX + x, offsetY + y + Layout.kSwatchNudgeY, Layout.kSwatchSize, Layout.kSwatchSize);
+			Rect drawRect = RectMath.create(offsetX + x, offsetY + y + Layout.kSwatchY, Layout.kSwatchSize, Layout.kSwatchSize);
 			ColorPicker.drawSwatch(drawRect, ColorPicker.resolve(id, color));
 
 			float defaultHit = FastMath.min(Layout.kSwatchSize + Layout.kHitExtra, w - x);
 
-			float hitW = maxHitW > 0f ? FastMath.min(defaultHit, maxHitW) : defaultHit;
+			float hitW = maxHit > 0f ? FastMath.min(defaultHit, maxHit) : defaultHit;
 
 			Rect hitRect = RectMath.create(RectMath.x(drawRect), RectMath.y(drawRect), hitW, Layout.kSwatchSize);
 			if (!(Gui.enabled && RectMath.contains(hitRect, MenuHost.scrollMouse) && MenuHost.mouseDown0))
 				return;
 
-			ColorPicker.openPopup(id, RectMath.create(x, y + Layout.kSwatchNudgeY, Layout.kSwatchSize, Layout.kSwatchSize));
+			ColorPicker.openPopup(id, RectMath.create(x, y + Layout.kSwatchY, Layout.kSwatchSize, Layout.kSwatchSize));
 		}
 
 		internal static void readPopup(Rect viewRect, Vector2 scrollOffset)
 		{
 			if (ColorPicker.m_activeId == null)
 				return;
-			if (ColorPicker.m_activeAnim != null && MenuAnimation.isClosingOrClosed(ColorPicker.m_activeAnim))
+			if (ColorPicker.m_activeAnim != null && MenuAnimation.closing(ColorPicker.m_activeAnim))
 				return;
 
-			if (!ColorPicker.kStates.TryGetValue(ColorPicker.m_activeId, out PickerState state))
+			if (!ColorPicker.kStates.TryGetValue(ColorPicker.m_activeId, out State state))
 			{
 				ColorPicker.closePopup();
 				return;
@@ -337,7 +327,7 @@ namespace Trellis
 
 			Rect popupRect = ColorPicker.popupRect(viewRect, scrollOffset, ColorPicker.popupHeight(ColorPicker.m_activeId));
 			ColorPicker.m_lastRect = popupRect;
-			ColorPicker.readInput(state, popupRect, new PickerRects(popupRect), ColorPicker.checkRect(popupRect), ColorPicker.trackRect(popupRect));
+			ColorPicker.readInput(state, popupRect, new Rects(popupRect), ColorPicker.checkRect(popupRect), ColorPicker.trackRect(popupRect));
 		}
 
 		internal static void drawPopup(Rect viewRect, Vector2 scrollOffset)
@@ -356,38 +346,38 @@ namespace Trellis
 			string renderId = ColorPicker.renderId();
 			if (renderId == null)
 				return;
-			if (!ColorPicker.kStates.TryGetValue(renderId, out PickerState state))
+			if (!ColorPicker.kStates.TryGetValue(renderId, out State state))
 				return;
 
 			ColorPicker.buildTextures();
 
 			Rect popupRect = ColorPicker.popupRect(viewRect, scrollOffset, ColorPicker.popupHeight(renderId));
 
-			PickerRects rects = new PickerRects(popupRect);
+			Rects rects = new Rects(popupRect);
 			using (MenuAnimation.beginSheet(animId, MotionMath.extent(RectMath.w(popupRect), RectMath.h(popupRect))))
 			{
-				Theme.drawSheetBg(popupRect);
+				Theme.drawSheet(popupRect);
 
 				Color prevGui = Gui.color;
 
 				float guiAlpha = prevGui.a;
 
-				Color pureHue = ColorMath.hsvToColor(state.m_hue, HueSweep.kSaturation, HueSweep.kValue, 1f);
+				Color pureHue = ColorMath.fromHsv(state.m_hue, HueSweep.kSaturation, HueSweep.kValue, 1f);
 
-				Color opaqueCurrent = ColorMath.hsvToColor(state.m_hue, state.m_sat, state.m_value, 1f);
+				Color opaque = ColorMath.fromHsv(state.m_hue, state.m_sat, state.m_value, 1f);
 
-				Color current = ColorMath.withAlpha(opaqueCurrent, state.m_alpha);
+				Color current = ColorMath.withAlpha(opaque, state.m_alpha);
 
 				ColorPicker.drawSv(rects.m_sv, pureHue, guiAlpha);
-				ColorPicker.drawSvCursor(rects.m_sv, state, guiAlpha);
+				ColorPicker.svCursor(rects.m_sv, state, guiAlpha);
 
 				Gui.color = ColorMath.withAlpha(ColorMath.kWhite, guiAlpha);
-				Gui.drawTextureSnapped(rects.m_hue, ColorPicker.m_hueTexture);
+				Gui.drawSnapped(rects.m_hue, ColorPicker.m_hueTexture);
 
 				ColorPicker.drawBorder(rects.m_hue, ColorMath.withAlpha(Theme.Surfaces.m_overlay0, guiAlpha));
-				ColorPicker.drawHueCursor(rects.m_hue, state, guiAlpha);
-				ColorPicker.drawAlpha(rects.m_alpha, opaqueCurrent, guiAlpha);
-				ColorPicker.drawAlphaCursor(rects.m_alpha, state, guiAlpha);
+				ColorPicker.hueCursor(rects.m_hue, state, guiAlpha);
+				ColorPicker.drawAlpha(rects.m_alpha, opaque, guiAlpha);
+				ColorPicker.alphaCursor(rects.m_alpha, state, guiAlpha);
 				ColorPicker.drawPreview(rects.m_preview, ColorPicker.resolve(renderId, current), guiAlpha);
 
 				Gui.color = prevGui;
@@ -430,6 +420,15 @@ namespace Trellis
 			Textures.destroy(ref ColorPicker.m_satOverlay);
 			Textures.destroy(ref ColorPicker.m_valueOverlay);
 			Textures.destroy(ref ColorPicker.m_alphaOverlay);
+		}
+
+		private static void syncState(string id, ref Color color)
+		{
+			State state = ColorPicker.stateFor(id, color);
+			ColorPicker.readColor(state, color);
+
+			color = ColorMath.fromHsv(state.m_hue, state.m_sat, state.m_value, state.m_alpha);
+			state.m_lastColor = color;
 		}
 
 		private static string animId(string id) => $"cp:{id}";
@@ -493,25 +492,25 @@ namespace Trellis
 			ColorPicker.m_cacheFrame = frame;
 		}
 
-		private static PickerState stateFor(string id, Color color)
+		private static State stateFor(string id, Color color)
 		{
-			if (ColorPicker.kStates.TryGetValue(id, out PickerState existing))
+			if (ColorPicker.kStates.TryGetValue(id, out State existing))
 				return existing;
 
-			PickerState created = new PickerState(id);
-			ColorMath.rgbToHsv(color, out created.m_hue, out created.m_sat, out created.m_value);
+			State created = new State(id);
+			ColorMath.toHsv(color, out created.m_hue, out created.m_sat, out created.m_value);
 			created.m_alpha = color.a;
 			created.m_lastColor = color;
 			ColorPicker.kStates[id] = created;
 			return created;
 		}
 
-		private static void readColor(PickerState state, Color color)
+		private static void readColor(State state, Color color)
 		{
 			if (ColorMath.approxEqual(color, state.m_lastColor))
 				return;
 
-			ColorMath.rgbToHsv(color, out state.m_hue, out state.m_sat, out state.m_value);
+			ColorMath.toHsv(color, out state.m_hue, out state.m_sat, out state.m_value);
 			state.m_alpha = color.a;
 			state.m_lastColor = color;
 		}
@@ -544,12 +543,12 @@ namespace Trellis
 
 		private static void releaseInput()
 		{
-			if (ColorPicker.m_activeId != null && ColorPicker.kStates.TryGetValue(ColorPicker.m_activeId, out PickerState state))
+			if (ColorPicker.m_activeId != null && ColorPicker.kStates.TryGetValue(ColorPicker.m_activeId, out State state))
 			{
-				TextInputFocus.clearIf(state.m_hexControl);
+				InputFocus.clearIf(state.m_hexControl);
 
 				if (Widgets.sliderEditing(state.m_speedSlider))
-					Widgets.closeSliderEdit();
+					Widgets.closeEdit();
 			}
 
 			ColorPicker.m_popupEntered = false;
@@ -596,7 +595,7 @@ namespace Trellis
 		private static Rect hexRect(Rect popupRect)
 		{
 			float y = RectMath.y(popupRect) + Layout.kPopupPad + Layout.kSvSize + Layout.kAlphaGap + Layout.kAlphaH + Layout.kHexGap;
-			return RectMath.create(RectMath.x(popupRect) + Layout.kPopupPad, y, ColorPicker.kPopupW - Layout.kPopupPad * 2f, Layout.kHexRowH);
+			return RectMath.create(RectMath.x(popupRect) + Layout.kPopupPad, y, ColorPicker.kPopupW - Layout.kPopupPad * 2f, Layout.kHexH);
 		}
 
 		private static Rect rainbowRect(Rect popupRect)
@@ -604,14 +603,14 @@ namespace Trellis
 			Rect hexRect = ColorPicker.hexRect(popupRect);
 
 			float y = RectMath.yMax(hexRect) + Layout.kRainbowGap;
-			return RectMath.create(RectMath.x(popupRect) + Layout.kPopupPad, y, ColorPicker.kPopupW - Layout.kPopupPad * 2f, Layout.kRainbowRowH);
+			return RectMath.create(RectMath.x(popupRect) + Layout.kPopupPad, y, ColorPicker.kPopupW - Layout.kPopupPad * 2f, Layout.kRainbowH);
 		}
 
 		private static Rect checkRect(Rect popupRect)
 		{
 			Rect rainbowRect = ColorPicker.rainbowRect(popupRect);
 
-			float y = RectMath.y(rainbowRect) + (Layout.kRainbowRowH - Layout.kCheckSize) * 0.5f;
+			float y = RectMath.y(rainbowRect) + (Layout.kRainbowH - Layout.kCheckSize) * 0.5f;
 			return RectMath.create(RectMath.x(rainbowRect), y, Layout.kCheckSize, Layout.kCheckSize);
 		}
 
@@ -620,20 +619,20 @@ namespace Trellis
 			Rect rainbowRect = ColorPicker.rainbowRect(popupRect);
 
 			float y = RectMath.yMax(rainbowRect) + Layout.kSpeedGap;
-			return RectMath.create(RectMath.x(popupRect) + Layout.kPopupPad, y, ColorPicker.kPopupW - Layout.kPopupPad * 2f, Layout.kSpeedRowH);
+			return RectMath.create(RectMath.x(popupRect) + Layout.kPopupPad, y, ColorPicker.kPopupW - Layout.kPopupPad * 2f, Layout.kSpeedH);
 		}
 
 		private static Rect trackRect(Rect popupRect)
 		{
 			Rect row = ColorPicker.speedRect(popupRect);
 
-			float trackX = RectMath.x(row) + Layout.kSpeedLabelW;
+			float trackX = RectMath.x(row) + Layout.kSpeedLabel;
 
-			float trackW = RectMath.xMax(row) - Layout.kSpeedValueW - trackX - Layout.kTrackGap;
+			float trackW = RectMath.xMax(row) - Layout.kSpeedValue - trackX - Layout.kTrackGap;
 			return RectMath.create(trackX, RectMath.y(row), trackW, RectMath.h(row));
 		}
 
-		private static void readInput(PickerState state, Rect popupRect, in PickerRects rects, Rect checkRect, Rect trackRect)
+		private static void readInput(State state, Rect popupRect, in Rects rects, Rect checkRect, Rect trackRect)
 		{
 			Vector2 mouse = MenuHost.mousePosition;
 
@@ -695,7 +694,7 @@ namespace Trellis
 				{
 					ColorPicker.closePopup();
 
-					MenuHost.consumeMouseDown0();
+					MenuHost.consumeDown0();
 				}
 				else if (ColorPicker.m_popupEntered)
 					ColorPicker.closePopup();
@@ -707,28 +706,28 @@ namespace Trellis
 			ColorPicker.m_justOpened = false;
 		}
 
-		private static void dragSv(PickerState state, Rect rect, Vector2 mouse)
+		private static void dragSv(State state, Rect rect, Vector2 mouse)
 		{
-			float newSat = EasingMath.normalize(mouse.x, RectMath.x(rect), RectMath.xMax(rect));
+			float sat = EasingMath.normalize(mouse.x, RectMath.x(rect), RectMath.xMax(rect));
 
-			float newValue = 1f - EasingMath.normalize(mouse.y, RectMath.y(rect), RectMath.yMax(rect));
-			if (FastMath.abs(newSat - state.m_sat) < ColorPicker.kDragEpsilon && FastMath.abs(newValue - state.m_value) < ColorPicker.kDragEpsilon)
+			float value = 1f - EasingMath.normalize(mouse.y, RectMath.y(rect), RectMath.yMax(rect));
+			if (FastMath.abs(sat - state.m_sat) < ColorPicker.kDragEpsilon && FastMath.abs(value - state.m_value) < ColorPicker.kDragEpsilon)
 				return;
 
-			state.m_sat = newSat;
-			state.m_value = newValue;
+			state.m_sat = sat;
+			state.m_value = value;
 		}
 
-		private static void dragHue(PickerState state, Rect rect, Vector2 mouse)
+		private static void dragHue(State state, Rect rect, Vector2 mouse)
 		{
-			float newHue = 1f - EasingMath.normalize(mouse.y, RectMath.y(rect), RectMath.yMax(rect));
-			if (FastMath.abs(newHue - state.m_hue) < ColorPicker.kDragEpsilon)
+			float hue = 1f - EasingMath.normalize(mouse.y, RectMath.y(rect), RectMath.yMax(rect));
+			if (FastMath.abs(hue - state.m_hue) < ColorPicker.kDragEpsilon)
 				return;
 
-			state.m_hue = newHue;
+			state.m_hue = hue;
 		}
 
-		private static void dragAlpha(PickerState state, Rect rect, Vector2 mouse) => state.m_alpha = EasingMath.normalize(mouse.x, RectMath.x(rect), RectMath.xMax(rect));
+		private static void dragAlpha(State state, Rect rect, Vector2 mouse) => state.m_alpha = EasingMath.normalize(mouse.x, RectMath.x(rect), RectMath.xMax(rect));
 
 		private static void dragSpeed(Rect trackRect, Vector2 mouse)
 		{
@@ -748,23 +747,23 @@ namespace Trellis
 			Color prev = Gui.color;
 
 			Gui.color = ColorMath.withAlpha(pureHue, guiAlpha);
-			Gui.drawTextureSnapped(svRect, Gui.whiteTexture);
+			Gui.drawSnapped(svRect, Gui.whiteTexture);
 			Gui.color = ColorMath.withAlpha(ColorMath.kWhite, guiAlpha);
-			Gui.drawTextureSnapped(svRect, ColorPicker.m_satOverlay);
-			Gui.drawTextureSnapped(svRect, ColorPicker.m_valueOverlay);
+			Gui.drawSnapped(svRect, ColorPicker.m_satOverlay);
+			Gui.drawSnapped(svRect, ColorPicker.m_valueOverlay);
 
 			ColorPicker.drawBorder(svRect, ColorMath.withAlpha(Theme.Surfaces.m_overlay0, guiAlpha));
 
 			Gui.color = prev;
 		}
 
-		private static void drawAlpha(Rect alphaRect, Color opaqueCurrent, float guiAlpha)
+		private static void drawAlpha(Rect alphaRect, Color opaque, float guiAlpha)
 		{
 			Color prev = Gui.color;
 
 			ColorPicker.drawChecker(alphaRect, guiAlpha);
-			Gui.color = ColorMath.withAlpha(opaqueCurrent, guiAlpha);
-			Gui.drawTextureSnapped(alphaRect, ColorPicker.m_alphaOverlay);
+			Gui.color = ColorMath.withAlpha(opaque, guiAlpha);
+			Gui.drawSnapped(alphaRect, ColorPicker.m_alphaOverlay);
 
 			ColorPicker.drawBorder(alphaRect, ColorMath.withAlpha(Theme.Surfaces.m_overlay0, guiAlpha));
 
@@ -777,7 +776,7 @@ namespace Trellis
 
 			ColorPicker.drawChecker(previewRect, guiAlpha);
 			Gui.color = ColorMath.withAlpha(current, current.a * guiAlpha);
-			Gui.drawTextureSnapped(previewRect, Gui.whiteTexture);
+			Gui.drawSnapped(previewRect, Gui.whiteTexture);
 			Gui.color = prev;
 
 			ColorPicker.drawBorder(previewRect, ColorMath.withAlpha(Theme.Surfaces.m_overlay0, guiAlpha));
@@ -786,50 +785,50 @@ namespace Trellis
 		private static void drawChecker(Rect rect, float guiAlpha)
 		{
 			Gui.color = ColorMath.withAlpha(ColorMath.kWhite, guiAlpha);
-			Gui.drawTextureSnapped(rect, ColorPicker.m_checkerTexture);
+			Gui.drawSnapped(rect, ColorPicker.m_checkerTexture);
 		}
 
-		private static void drawHex(Rect popupRect, PickerState state, Color current)
+		private static void drawHex(Rect popupRect, State state, Color current)
 		{
 			Rect hexRect = ColorPicker.hexRect(popupRect);
-			UiText.fittedLabel(RectMath.create(RectMath.x(hexRect), RectMath.y(hexRect), Layout.kHashW, Layout.kHexRowH), "#", Theme.label, TextAnchor.MiddleLeft);
+			UiText.fittedLabel(RectMath.create(RectMath.x(hexRect), RectMath.y(hexRect), Layout.kHashW, Layout.kHexH), "#", Theme.label, TextAnchor.MiddleLeft);
 
 			string controlName = state.m_hexControl;
 
 			// native focus lookup is a frame stale and one stale false shrinks the string under the cursor
-			bool focused = TextInputFocus.activeName == controlName;
+			bool focused = InputFocus.activeName == controlName;
 
-			string currentHex = ColorPicker.hexFor(state, current);
-			if (!focused && state.m_hexInput != currentHex)
-				state.m_hexInput = currentHex;
+			string hex = ColorPicker.hexFor(state, current);
+			if (!focused && state.m_hexInput != hex)
+				state.m_hexInput = hex;
 
 			if (focused)
 				ColorPicker.filterHex();
 
-			Rect fieldRect = RectMath.create(RectMath.x(hexRect) + Layout.kHashW, RectMath.y(hexRect), RectMath.w(hexRect) - Layout.kHashW, Layout.kHexRowH);
+			Rect fieldRect = RectMath.create(RectMath.x(hexRect) + Layout.kHashW, RectMath.y(hexRect), RectMath.w(hexRect) - Layout.kHashW, Layout.kHexH);
 
 			Vector2 savedMouse = MenuHost.scrollMouse;
 
 			MenuHost.scrollMouse = MenuHost.mousePosition;
 
-			string newInput;
+			string input;
 			try
 			{
-				newInput = Widgets.fixedTextField(fieldRect, state.m_hexInput, Theme.textField, controlName, HexField.kRgbaLength);
+				input = Widgets.fixedField(fieldRect, state.m_hexInput, Theme.textField, controlName, HexField.kRgbaLength);
 			}
 			finally
 			{
 				MenuHost.scrollMouse = savedMouse;
 			}
-			if (newInput == state.m_hexInput)
+			if (input == state.m_hexInput)
 				return;
 
-			string sanitized = ColorPicker.sanitizeHex(newInput);
+			string sanitized = ColorPicker.sanitizeHex(input);
 			state.m_hexInput = sanitized;
 
 			// a paste skips the keystroke filter
-			if (sanitized.Length != newInput.Length)
-				MenuTextEditor.moveToEnd(sanitized);
+			if (sanitized.Length != input.Length)
+				FieldEditor.moveEnd(sanitized);
 
 			ColorPicker.applyHex(state);
 		}
@@ -845,10 +844,10 @@ namespace Trellis
 			if (typed == '\0' || char.IsControl(typed))
 				return;
 
-			current.character = ColorHex.hexDigit(typed) ? char.ToUpperInvariant(typed) : '\0';
+			current.character = ColorHex.digit(typed) ? char.ToUpperInvariant(typed) : '\0';
 		}
 
-		private static void drawRainbow(Rect popupRect, PickerState state, string renderId)
+		private static void drawRainbow(Rect popupRect, State state, string renderId)
 		{
 			bool enabled = ColorPicker.rainbowOn(renderId);
 
@@ -863,11 +862,11 @@ namespace Trellis
 
 			float labelW = RectMath.xMax(popupRect) - Layout.kPopupPad - labelX;
 
-			float labelY = RectMath.y(checkRect) + (RectMath.h(checkRect) - Layout.kRainbowRowH) * 0.5f;
-			UiText.fittedLabel(RectMath.create(labelX, labelY, labelW, Layout.kRainbowRowH), "<b>Rainbow</b>", Theme.label, TextAnchor.MiddleLeft);
+			float labelY = RectMath.y(checkRect) + (RectMath.h(checkRect) - Layout.kRainbowH) * 0.5f;
+			UiText.fittedLabel(RectMath.create(labelX, labelY, labelW, Layout.kRainbowH), "<b>Rainbow</b>", Theme.label, TextAnchor.MiddleLeft);
 		}
 
-		private static void drawSpeed(Rect popupRect, PickerState state, string renderId)
+		private static void drawSpeed(Rect popupRect, State state, string renderId)
 		{
 			Rect row = ColorPicker.speedRect(popupRect);
 
@@ -877,16 +876,16 @@ namespace Trellis
 
 			string sliderId = state.m_speedSlider;
 
-			Rect labelRect = RectMath.create(RectMath.x(row), RectMath.y(row), Layout.kSpeedLabelW, Layout.kSpeedRowH);
+			Rect labelRect = RectMath.create(RectMath.x(row), RectMath.y(row), Layout.kSpeedLabel, Layout.kSpeedH);
 
-			bool justOpened = Widgets.openSliderEdit(sliderId, labelRect, MenuHost.mousePosition, MenuHost.mouseDown0, speed);
+			bool justOpened = Widgets.openEdit(sliderId, labelRect, MenuHost.mousePosition, MenuHost.mouseDown0, speed);
 			if (Widgets.sliderEditing(sliderId))
 			{
 				UiText.fittedLabel(labelRect, ColorPicker.kSpeedLabel, Theme.label, TextAnchor.MiddleLeft);
 
-				Rect editRect = RectMath.create(RectMath.x(track), RectMath.y(row), RectMath.xMax(row) - RectMath.x(track), Layout.kSpeedRowH);
+				Rect editRect = RectMath.create(RectMath.x(track), RectMath.y(row), RectMath.xMax(row) - RectMath.x(track), Layout.kSpeedH);
 
-				float edited = Widgets.drawSliderEdit(editRect, MenuHost.mousePosition, MenuHost.mouseDown0, justOpened, speed, Rainbow.kMinSpeed, Rainbow.kMaxSpeed, sliderId, true);
+				float edited = Widgets.drawEdit(editRect, MenuHost.mousePosition, MenuHost.mouseDown0, justOpened, speed, Rainbow.kMinSpeed, Rainbow.kMaxSpeed, sliderId, true);
 				if (edited != speed)
 					ColorPicker.kRainbowSpeeds[renderId] = edited;
 				return;
@@ -895,15 +894,15 @@ namespace Trellis
 			float ratio = EasingMath.normalize(speed, Rainbow.kMinSpeed, Rainbow.kMaxSpeed);
 
 			UiText.fittedLabel(labelRect, ColorPicker.kSpeedLabel, Theme.label, TextAnchor.MiddleLeft);
-			UiText.fittedLabel(RectMath.create(RectMath.xMax(row) - Layout.kSpeedValueW, RectMath.y(row), Layout.kSpeedValueW, Layout.kSpeedRowH), Widgets.numberText(speed, "F2", "x"), Theme.valueLabel, TextAnchor.MiddleRight);
+			UiText.fittedLabel(RectMath.create(RectMath.xMax(row) - Layout.kSpeedValue, RectMath.y(row), Layout.kSpeedValue, Layout.kSpeedH), Widgets.numberText(speed, "F2", "x"), Theme.valueLabel, TextAnchor.MiddleRight);
 
 			bool hovered = !ColorPicker.m_dragSpeed && RectMath.contains(track, MenuHost.mousePosition);
-			Widgets.drawSliderVisual(track, ratio, hovered, ColorPicker.m_dragSpeed, sliderId.GetHashCode());
+			Widgets.sliderVisual(track, ratio, hovered, ColorPicker.m_dragSpeed, sliderId.GetHashCode());
 		}
 
 		private static void drawSwatch(Rect rect, Color color)
 		{
-			Rect snapped = Gui.snapRect(rect);
+			Rect snapped = Gui.snap(rect);
 
 			Color prev = Gui.color;
 
@@ -917,7 +916,7 @@ namespace Trellis
 			ColorPicker.drawBorder(snapped, ColorMath.modulate(prev, Theme.Surfaces.m_overlay0));
 		}
 
-		private static void drawSvCursor(Rect rect, PickerState state, float guiAlpha)
+		private static void svCursor(Rect rect, State state, float guiAlpha)
 		{
 			float cx = RectMath.x(rect) + state.m_sat * RectMath.w(rect);
 
@@ -945,7 +944,7 @@ namespace Trellis
 			Gui.color = prev;
 		}
 
-		private static void drawHueCursor(Rect rect, PickerState state, float guiAlpha)
+		private static void hueCursor(Rect rect, State state, float guiAlpha)
 		{
 			float cy = FastMath.clamp(RectMath.y(rect) + (1f - state.m_hue) * RectMath.h(rect), RectMath.y(rect) + CursorShape.kBarInset, RectMath.yMax(rect) - CursorShape.kBarInset);
 
@@ -956,7 +955,7 @@ namespace Trellis
 			ColorPicker.drawBar(RectMath.create(RectMath.x(rect), cy - core * 0.5f, RectMath.w(rect), core), ColorMath.withAlpha(ColorMath.kWhite, guiAlpha));
 		}
 
-		private static void drawAlphaCursor(Rect rect, PickerState state, float guiAlpha)
+		private static void alphaCursor(Rect rect, State state, float guiAlpha)
 		{
 			float cx = FastMath.clamp(RectMath.x(rect) + state.m_alpha * RectMath.w(rect), RectMath.x(rect) + CursorShape.kBarInset, RectMath.xMax(rect) - CursorShape.kBarInset);
 
@@ -980,42 +979,42 @@ namespace Trellis
 		{
 			float px = Gui.devicePixel;
 
-			Rect ring = RectMath.inflate(Gui.snapRect(rect), px);
-			Gui.drawRoundedTexture(ring, color, VectorMath.v4(px, px, px, px), VectorMath.v4(0f, 0f, 0f, 0f));
+			Rect ring = RectMath.inflate(Gui.snap(rect), px);
+			Gui.drawRounded(ring, color, VectorMath.v4(px, px, px, px), VectorMath.v4(0f, 0f, 0f, 0f));
 		}
 
 		private static void buildTextures()
 		{
-			if (!Live.isUnityAlive(ColorPicker.m_hueTexture))
+			if (!Live.alive(ColorPicker.m_hueTexture))
 				ColorPicker.m_hueTexture = ColorPicker.buildHue();
 
-			if (!Live.isUnityAlive(ColorPicker.m_checkerTexture))
+			if (!Live.alive(ColorPicker.m_checkerTexture))
 				ColorPicker.m_checkerTexture = ColorPicker.buildChecker();
 
 			Color transparentWhite = ColorPicker.kClearWhite;
 
 			Color transparentBlack = ColorPicker.kClearBlack;
 
-			if (!Live.isUnityAlive(ColorPicker.m_satOverlay))
+			if (!Live.alive(ColorPicker.m_satOverlay))
 				ColorPicker.m_satOverlay = ColorPicker.buildHorizontal(ColorMath.kWhite, transparentWhite);
 
-			if (!Live.isUnityAlive(ColorPicker.m_valueOverlay))
+			if (!Live.alive(ColorPicker.m_valueOverlay))
 				ColorPicker.m_valueOverlay = ColorPicker.buildVertical(transparentBlack, ColorMath.kBlack);
 
-			if (Live.isUnityAlive(ColorPicker.m_alphaOverlay))
+			if (Live.alive(ColorPicker.m_alphaOverlay))
 				return;
 
 			ColorPicker.m_alphaOverlay = ColorPicker.buildHorizontal(transparentWhite, ColorMath.kWhite);
 		}
 
 		private static Texture2D buildHue() => Textures.createPixel(TextureSizes.kStripWidth, TextureSizes.kHue, FilterMode.Bilinear, ColorPicker.huePixel);
-		private static Color huePixel(int x, int y) => ColorMath.hsvToColor(EasingMath.indexFraction(y, TextureSizes.kHue), HueSweep.kSaturation, HueSweep.kValue, 1f);
+		private static Color huePixel(int x, int y) => ColorMath.fromHsv(EasingMath.indexFraction(y, TextureSizes.kHue), HueSweep.kSaturation, HueSweep.kValue, 1f);
 		private static Texture2D buildHorizontal(Color left, Color right) => Textures.createPixel(TextureSizes.kGradientSteps, TextureSizes.kStripHeight, FilterMode.Bilinear, (int x, int y) => ColorMath.lerp(left, right, EasingMath.indexFraction(x, TextureSizes.kGradientSteps)));
 		private static Texture2D buildVertical(Color top, Color bottom) => Textures.createPixel(TextureSizes.kStripWidth, TextureSizes.kGradientSteps, FilterMode.Bilinear, (int x, int y) => ColorMath.lerp(bottom, top, EasingMath.indexFraction(y, TextureSizes.kGradientSteps)));
 		private static Texture2D buildChecker() => Textures.createPixel(TextureSizes.kChecker, TextureSizes.kChecker, FilterMode.Point, ColorPicker.checkerPixel);
 		private static Color checkerPixel(int x, int y) => (x / TextureSizes.kCheckerCell + y / TextureSizes.kCheckerCell) % CheckerColors.kParity == 0 ? CheckerColors.kLight : CheckerColors.kDark;
 
-		private static string hexFor(PickerState state, Color current)
+		private static string hexFor(State state, Color current)
 		{
 			if (state.m_cachedHex.Length != 0 && ColorMath.approxEqual(state.m_hexColor, current))
 				return state.m_cachedHex;
@@ -1034,7 +1033,7 @@ namespace Trellis
 			{
 				if (length >= HexField.kRgbaLength)
 					break;
-				if (!ColorHex.hexDigit(c))
+				if (!ColorHex.digit(c))
 					continue;
 
 				digits[length++] = char.ToUpperInvariant(c);
@@ -1042,7 +1041,7 @@ namespace Trellis
 			return new string(digits, 0, length);
 		}
 
-		private static void applyHex(PickerState state)
+		private static void applyHex(State state)
 		{
 			string hex = state.m_hexInput;
 			if (hex.Length != HexField.kRgbLength && hex.Length != HexField.kRgbaLength)
@@ -1050,7 +1049,7 @@ namespace Trellis
 			if (!ColorHex.tryParse(hex, out Color parsed))
 				return;
 
-			ColorMath.rgbToHsv(parsed, out state.m_hue, out state.m_sat, out state.m_value);
+			ColorMath.toHsv(parsed, out state.m_hue, out state.m_sat, out state.m_value);
 
 			if (hex.Length != HexField.kRgbaLength)
 				return;

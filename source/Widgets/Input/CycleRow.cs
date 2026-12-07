@@ -1,13 +1,12 @@
 ﻿using UnityEngine;
-using static Trellis.MenuHost;
 
 namespace Trellis
 {
 	internal static partial class Widgets
 	{
-		internal static bool drawCycleRow(ref float y, float w, string label, string display, string tooltip = null)
+		internal static bool drawCycle(ref float y, float w, string label, string display, string tooltip = null)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kDropdown, label);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kDropdown, label);
 
 			float offsetX = MenuHost.m_blockOffset.x;
 

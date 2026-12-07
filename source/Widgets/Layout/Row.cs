@@ -27,9 +27,9 @@
 			internal const string kGroup = "r.grp";
 		}
 
-		internal static MenuRowFlow.RowScope beginRow(ref float y, string prefix, string label) => MenuRowFlow.beginRow(ref y, Widgets.rowKey(prefix, label));
-		internal static void endRow(ref float y, ref MenuRowFlow.RowScope scope) => MenuRowFlow.endRow(ref y, ref scope);
-		internal static MenuRowFlow.RowScope beginRow(ref float y, int key) => MenuRowFlow.beginRow(ref y, key);
+		internal static RowFlow.Scope beginRow(ref float y, string prefix, string label) => RowFlow.begin(ref y, Widgets.rowKey(prefix, label));
+		internal static void endRow(ref float y, ref RowFlow.Scope scope) => RowFlow.end(ref y, ref scope);
+		internal static RowFlow.Scope beginRow(ref float y, int key) => RowFlow.begin(ref y, key);
 
 		private static int rowKey(string prefix, string label)
 		{
@@ -41,7 +41,7 @@
 			int key;
 			unchecked
 			{
-				key = (int)MenuHost.m_currentBlock;
+				key = MenuHost.m_block;
 				key = (key * Widgets.kKeyMix) ^ prefix.GetHashCode();
 				key = (key * Widgets.kKeyMix) ^ (label?.GetHashCode() ?? 0);
 				key = (key * Widgets.kKeyMix) ^ occurrence;

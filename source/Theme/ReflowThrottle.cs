@@ -7,7 +7,7 @@ namespace Trellis
 		internal const int kVisiblePasses = 2;
 		private const float kIntervalSeconds = 0.05f;
 		private const double kSliceMs = 1.5;
-		private const double kMsPerSecond = 1000.0;
+		private const double kMillis = 1000.0;
 
 		private float m_committed;
 		private float m_live;
@@ -17,7 +17,7 @@ namespace Trellis
 		private bool m_moving;
 
 		internal readonly bool moving => m_moving;
-		internal static long sliceDeadline() => Stopwatch.GetTimestamp() + (long)(ReflowThrottle.kSliceMs * Stopwatch.Frequency / ReflowThrottle.kMsPerSecond);
+		internal static long sliceDeadline() => Stopwatch.GetTimestamp() + (long)(ReflowThrottle.kSliceMs * Stopwatch.Frequency / ReflowThrottle.kMillis);
 		internal static bool sliceExpired(long deadline) => Stopwatch.GetTimestamp() >= deadline;
 
 		internal float step(float value, float now)

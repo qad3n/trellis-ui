@@ -8,7 +8,7 @@ namespace Trellis
 		internal Vector2 m_target;
 		internal bool m_dragging;
 		internal float m_grabOffset;
-		internal MotionValue m_scrollMotion;
+		internal MotionValue m_motion;
 		internal float m_shownY;
 		internal float m_thumbH;
 		internal float m_thumbOffset;
@@ -22,7 +22,7 @@ namespace Trellis
 			m_target = VectorMath.kZero2;
 			m_dragging = false;
 			m_grabOffset = 0f;
-			m_scrollMotion = MotionValue.at(0f);
+			m_motion = MotionValue.at(0f);
 			m_shownY = 0f;
 			m_thumbH = 0f;
 			m_thumbOffset = 0f;

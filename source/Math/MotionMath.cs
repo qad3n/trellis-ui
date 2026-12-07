@@ -8,6 +8,7 @@
 		private const float kCriticalSettle = 5.8335f;
 		// the usual 1 plus 0.7 zeta fit
 		private const float kRiseDamping = 0.7f;
+		private const float kCubeRoot = 1f / 3f;
 
 		internal static float dampingFor(float stretch)
 		{
@@ -29,7 +30,7 @@
 		internal static float ventAcceleration(float span, float seconds) => 2f * span / (seconds * seconds);
 		internal static float ventSeconds(float span, float acceleration) => FastMath.sqrt(2f * span / acceleration);
 		// square root read as sluggish on a full window and flat read as a pop so frames grow with the cube root
-		internal static float frameSeconds(float anchorSeconds, float anchorExtent, float extent) => anchorSeconds * FastMath.pow(FastMath.max(extent, anchorExtent) / anchorExtent, 1f / 3f);
+		internal static float frameSeconds(float anchorSeconds, float anchorExtent, float extent) => anchorSeconds * FastMath.pow(FastMath.max(extent, anchorExtent) / anchorExtent, MotionMath.kCubeRoot);
 		internal static float extent(float width, float height) => FastMath.sqrt(FastMath.max(width, 0f) * FastMath.max(height, 0f));
 
 		internal static void springStep(ref float position, ref float velocity, float goal, float omega, float damping, float h)

@@ -7,98 +7,32 @@ namespace Trellis
 {
 	internal static class Theme
 	{
-		private const int kCodePadLeft = 3;
-		private const int kCodePadRight = 3;
-		private const int kDropdownPadLeft = 10;
-		private const int kDropdownPadRight = 20;
-		private const int kItemPadLeft = 10;
-		private const int kItemPadRight = 4;
-		private const int kPopupPadBottom = 6;
-		private const int kPopupPadLeft = 12;
-		private const int kPopupPadRight = 12;
-		private const int kPopupPadTop = 6;
-		private const int kPadBottom = 4;
-		private const int kPadLeft = 8;
-		private const int kPadRight = 8;
-		private const int kPadTop = 4;
-		private const int kSectionPadLeft = 10;
-		private const int kSubTabPadLeft = 12;
-		private const int kSubTabPadRight = 12;
-		private const int kTabPadLeft = 14;
-		private const int kTabPadRight = 4;
-		private const int kFieldPadBottom = 3;
-		private const int kFieldPadLeft = 6;
-		private const int kFieldPadRight = 6;
-		private const int kFieldPadTop = 3;
-
-		internal const string kAccentPicker = "menu_accent";
-		internal const string kTintPicker = "theme_tint";
-		private const float kPressShade = 0.7f;
-		private const string kPrewarmChars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ" + "[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
-		private const int kFadeWidth = 128;
-		private const int kFlatSize = 2;
-
-		internal static readonly Color kSelectionTint = ColorMath.rgba(0.55f, 0.55f, 0.55f, 0.28f);
-		private static readonly WidgetChrome kButtonChrome = new WidgetChrome();
-		private static readonly WidgetChrome kDangerChrome = new WidgetChrome();
-		private static readonly WidgetChrome kPopupChrome = new WidgetChrome();
-		private static readonly WidgetChrome kTabChrome = new WidgetChrome();
-		private static readonly WidgetChrome kActiveTab = new WidgetChrome();
-		private static readonly WidgetChrome kSubTab = new WidgetChrome();
-		private static readonly WidgetChrome kActiveSubTab = new WidgetChrome();
-		private static readonly WidgetChrome kDropdownChrome = new WidgetChrome();
-		private static readonly WidgetChrome kDropdownOpen = new WidgetChrome();
-		private static readonly WidgetChrome kFieldChrome = new WidgetChrome();
-		private static readonly WidgetChrome kKeybindCapture = new WidgetChrome();
-		private static readonly WidgetChrome kCheckOff = new WidgetChrome();
-		private static readonly WidgetChrome kCheckOn = new WidgetChrome();
-		private static readonly WidgetChrome kThumbChrome = new WidgetChrome();
-		internal static readonly WidgetChrome kItemChrome = new WidgetChrome();
-		private static readonly WidgetChrome[] kStyleChromes = new[] { Theme.kButtonChrome, Theme.kDangerChrome, Theme.kPopupChrome, Theme.kTabChrome, Theme.kActiveTab, Theme.kSubTab, Theme.kActiveSubTab, Theme.kDropdownChrome, Theme.kDropdownOpen, Theme.kFieldChrome, Theme.kKeybindCapture };
-		private static readonly List<Texture2D> kTrackedTextures = new List<Texture2D>();
-		private static readonly List<Texture2D> kCaretTextures = new List<Texture2D>();
-		private static readonly List<Action> kRebuildHooks = new List<Action>();
-		private static readonly List<Action> kCleanupHooks = new List<Action>();
-		private static readonly List<StyleText> kStyleTexts = new List<StyleText>();
-		internal static readonly GUIContent kScratchContent = new GUIContent();
-
-		private static readonly int[] kPrewarmSizes = new[] { FontSizes.kSmall, FontSizes.kCompact, FontSizes.kBody, FontSizes.kPopup, FontSizes.kTitle };
-
-		[Config]
-		public static Color AccentColor = ColorHex.parse("00AAFF");
-
-		internal static Color m_accent;
-		private static Color m_accentHover;
-		private static Color m_accentDim;
-		private static Color m_popupBorder;
-		private static Color m_sectionTitle;
-		private static Color m_accentFaint;
-		private static Color m_accentGlow;
-		private static Color m_blockBorder;
-		private static bool m_initialized;
-		private static Texture2D[] m_caretFrames;
-		private static Texture2D[] m_caretHoverFrames;
-		private static Color m_caretNormal;
-		private static Color m_caretHover;
-		private static Font m_prewarmedFont;
-		private static int m_themeHash;
-		private static int m_correctionVersion = -1;
-		private static Color m_accentBright;
-		private static Color m_hoverText;
-		private static Color m_edgeHighlight;
-		private static Color m_checkColor;
-		private static Color m_sliderFill;
-		private static Color m_trackFill;
-		private static Color m_scrollFill;
-		private static Color m_tabFill;
-		private static Color m_tabHover;
-
-		private static bool m_rebuildPending;
-		private static float m_rebuildTime;
-		private static int m_refreshedFrame = -1;
-		private static Color m_cursorText;
-		private static Color m_cursorAccent;
-		private static bool m_cursorApplied;
+		private static class Pad
+		{
+			internal const int kCodeLeft = 3;
+			internal const int kCodeRight = 3;
+			internal const int kDropdownLeft = 10;
+			internal const int kDropdownRight = 20;
+			internal const int kItemLeft = 10;
+			internal const int kItemRight = 4;
+			internal const int kPopupBottom = 6;
+			internal const int kPopupLeft = 12;
+			internal const int kPopupRight = 12;
+			internal const int kPopupTop = 6;
+			internal const int kBottom = 4;
+			internal const int kLeft = 8;
+			internal const int kRight = 8;
+			internal const int kTop = 4;
+			internal const int kSectionLeft = 10;
+			internal const int kSubLeft = 12;
+			internal const int kSubRight = 12;
+			internal const int kTabLeft = 14;
+			internal const int kTabRight = 4;
+			internal const int kFieldBottom = 3;
+			internal const int kFieldLeft = 6;
+			internal const int kFieldRight = 6;
+			internal const int kFieldTop = 3;
+		}
 
 		// accent colour stays on Theme since its config id hashes the owner name
 		internal static class Surfaces
@@ -217,7 +151,7 @@ namespace Trellis
 		private static class TintModel
 		{
 			internal const float kCastSaturation = 0.35f;
-			internal const float kTintBlend = 4f;
+			internal const float kBlend = 4f;
 			internal const float kTextShare = 0.5f;
 		}
 
@@ -270,23 +204,92 @@ namespace Trellis
 			internal const int kFrames = 19;
 		}
 
+		internal const string kAccentPicker = "menu_accent";
+		internal const string kTintPicker = "theme_tint";
+		private const float kPressShade = 0.7f;
+		private const string kPrewarmChars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ" + "[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+		private const int kFadeWidth = 128;
+		private const int kFlatSize = 2;
+
+		internal static readonly Color kSelectionTint = ColorMath.rgba(0.55f, 0.55f, 0.55f, 0.28f);
+		private static readonly WidgetChrome kButtonChrome = new WidgetChrome();
+		private static readonly WidgetChrome kDangerChrome = new WidgetChrome();
+		private static readonly WidgetChrome kPopupChrome = new WidgetChrome();
+		private static readonly WidgetChrome kTabChrome = new WidgetChrome();
+		private static readonly WidgetChrome kActiveTab = new WidgetChrome();
+		private static readonly WidgetChrome kSubTab = new WidgetChrome();
+		private static readonly WidgetChrome kActiveSub = new WidgetChrome();
+		private static readonly WidgetChrome kDropdownChrome = new WidgetChrome();
+		private static readonly WidgetChrome kDropdownOpen = new WidgetChrome();
+		private static readonly WidgetChrome kFieldChrome = new WidgetChrome();
+		private static readonly WidgetChrome kKeybindCapture = new WidgetChrome();
+		private static readonly WidgetChrome kCheckOff = new WidgetChrome();
+		private static readonly WidgetChrome kCheckOn = new WidgetChrome();
+		private static readonly WidgetChrome kThumbChrome = new WidgetChrome();
+		internal static readonly WidgetChrome kItemChrome = new WidgetChrome();
+		private static readonly WidgetChrome[] kStyleChromes = new[] { Theme.kButtonChrome, Theme.kDangerChrome, Theme.kPopupChrome, Theme.kTabChrome, Theme.kActiveTab, Theme.kSubTab, Theme.kActiveSub, Theme.kDropdownChrome, Theme.kDropdownOpen, Theme.kFieldChrome, Theme.kKeybindCapture };
+		private static readonly List<Texture2D> kTrackedTextures = new List<Texture2D>();
+		private static readonly List<Texture2D> kCaretTextures = new List<Texture2D>();
+		private static readonly List<Action> kRebuildHooks = new List<Action>();
+		private static readonly List<Action> kCleanupHooks = new List<Action>();
+		private static readonly List<StyleText> kStyleTexts = new List<StyleText>();
+		internal static readonly GUIContent kScratchContent = new GUIContent();
+
+		private static readonly int[] kPrewarmSizes = new[] { FontSizes.kSmall, FontSizes.kCompact, FontSizes.kBody, FontSizes.kPopup, FontSizes.kTitle };
+
+		[Config]
+		public static Color AccentColor = ColorHex.parse("00AAFF");
+
+		internal static Color m_accent;
+		private static Color m_accentHover;
+		private static Color m_accentDim;
+		private static Color m_popupBorder;
+		private static Color m_sectionTitle;
+		private static Color m_accentFaint;
+		private static Color m_accentGlow;
+		private static Color m_blockBorder;
+		private static bool m_initialized;
+		private static Texture2D[] m_caretFrames;
+		private static Texture2D[] m_hoverFrames;
+		private static Color m_caretNormal;
+		private static Color m_caretHover;
+		private static Font m_prewarmedFont;
+		private static int m_hash;
+		private static int m_correctionVersion = -1;
+		private static Color m_accentBright;
+		private static Color m_hoverText;
+		private static Color m_edgeHighlight;
+		private static Color m_checkColor;
+		private static Color m_sliderFill;
+		private static Color m_trackFill;
+		private static Color m_scrollFill;
+		private static Color m_tabFill;
+		private static Color m_tabHover;
+
+		private static bool m_rebuildPending;
+		private static float m_rebuildTime;
+		private static int m_refreshedFrame = -1;
+		private static Color m_cursorText;
+		private static Color m_cursorAccent;
+		private static bool m_cursorApplied;
+
 		internal static float cornerR { get; private set; }
 		internal static float controlR { get; private set; }
 		internal static float hintAlpha { get; private set; } = 1f;
 		internal static float borderWidth { get; private set; } = 1f;
-		internal static Texture2D edgeLineH { get; private set; }
-		internal static Texture2D edgeLineV { get; private set; }
-		internal static Texture2D scrollFadeTop { get; private set; }
-		internal static Texture2D scrollFadeBottom { get; private set; }
+		internal static Texture2D edgeH { get; private set; }
+		internal static Texture2D edgeV { get; private set; }
+		internal static Texture2D fadeTop { get; private set; }
+		internal static Texture2D fadeBottom { get; private set; }
 		internal static Texture2D titleAccent { get; private set; }
 		internal static Texture2D accentBar { get; private set; }
 		internal static Texture2D accentFaint { get; private set; }
 		internal static GUIStyle label { get; private set; }
 		internal static GUIStyle labelHover { get; private set; }
 		internal static GUIStyle toggleLabel { get; private set; }
-		internal static GUIStyle toggleLabelHover { get; private set; }
-		internal static GUIStyle toggleLabelWrap { get; private set; }
-		internal static GUIStyle toggleLabelWrapHover { get; private set; }
+		internal static GUIStyle toggleHover { get; private set; }
+		internal static GUIStyle toggleWrap { get; private set; }
+		internal static GUIStyle wrapHover { get; private set; }
 		internal static GUIStyle title { get; private set; }
 		internal static GUIStyle statusLabel { get; private set; }
 		internal static GUIStyle button { get; private set; }
@@ -294,7 +297,7 @@ namespace Trellis
 		internal static GUIStyle tab { get; private set; }
 		internal static GUIStyle activeTab { get; private set; }
 		internal static GUIStyle subTab { get; private set; }
-		internal static GUIStyle activeSubTab { get; private set; }
+		internal static GUIStyle activeSub { get; private set; }
 		internal static GUIStyle dropdownButton { get; private set; }
 		internal static GUIStyle dropdownOpen { get; private set; }
 		internal static GUIStyle keybindCapture { get; private set; }
@@ -328,13 +331,13 @@ namespace Trellis
 		internal static GUIStyle codeField { get; private set; }
 		internal static int layoutVersion { get; private set; }
 
-		internal static float menuAlpha => FastMath.clamp(ThemeConfig.MenuOpacity, ThemeConfig.Limits.kMinMenuOpacity, ThemeConfig.Limits.kMaxMenuOpacity);
+		internal static float menuAlpha => FastMath.clamp(ThemeConfig.MenuOpacity, ThemeConfig.Limits.MenuOpacity.kMin, ThemeConfig.Limits.MenuOpacity.kMax);
 		internal static Color panelFill => ColorMath.fade(Surfaces.m_panel, Theme.panelAlpha);
-		private static float panelAlpha => FastMath.clamp(ThemeConfig.PanelOpacity, ThemeConfig.Limits.kMinOpacity, ThemeConfig.Limits.kMaxOpacity);
-		private static float blockAlpha => FastMath.clamp(ThemeConfig.BlockOpacity, ThemeConfig.Limits.kMinOpacity, ThemeConfig.Limits.kMaxOpacity);
 		internal static Color blockFill => ColorMath.fade(Surfaces.m_surface0, Theme.blockAlpha);
 		internal static Color blockBorder => Theme.m_blockBorder;
-		internal static Color scrollBackdrop => GraphicsInfo.guiOver(Theme.panelFill, MenuWindowBackground.backdropColor);
+		internal static Color scrollBackdrop => GraphicsInfo.guiOver(Theme.panelFill, Backdrop.backdropColor);
+		private static float panelAlpha => FastMath.clamp(ThemeConfig.PanelOpacity, ThemeConfig.Limits.kMinOpacity, ThemeConfig.Limits.kMaxOpacity);
+		private static float blockAlpha => FastMath.clamp(ThemeConfig.BlockOpacity, ThemeConfig.Limits.kMinOpacity, ThemeConfig.Limits.kMaxOpacity);
 
 		internal static Color fpsColor(int fps)
 		{
@@ -354,7 +357,7 @@ namespace Trellis
 		// runs on cleanup since every texture the theme made is destroyed with it
 		internal static void addCleanup(Action hook) => Theme.kCleanupHooks.Add(hook);
 
-		internal static Texture2D horizontalFade(Func<Color> source) => Theme.createHorizontalFade(source, Theme.kFadeWidth);
+		internal static Texture2D horizontalFade(Func<Color> source) => Theme.createHorizontal(source, Theme.kFadeWidth);
 
 		internal static void applyCursor()
 		{
@@ -382,7 +385,7 @@ namespace Trellis
 				if (frame == Theme.m_refreshedFrame)
 					return;
 
-				if (Theme.m_correctionVersion != GraphicsInfo.correctionVersion || Theme.m_themeHash != ThemeConfig.bakeHash())
+				if (Theme.m_correctionVersion != GraphicsInfo.correctionVersion || Theme.m_hash != ThemeConfig.bakeHash())
 					Theme.m_rebuildPending = true;
 
 				if (!Theme.m_rebuildPending || !Theme.rebuildDue())
@@ -401,7 +404,7 @@ namespace Trellis
 			}
 			catch (Exception ex)
 			{
-				UiLog.logException("Theme.init", ex);
+				UiLog.exception("Theme.init", ex);
 
 				// a half built theme leaks its textures into the next attempt
 				Theme.cleanup();
@@ -410,72 +413,63 @@ namespace Trellis
 		}
 
 		internal static BoxMetrics windowBox(Rect rect) => BoxMetrics.measure(rect, Theme.cornerR, Theme.borderWidth);
-		internal static void drawWindowBg(Rect rect) => Theme.drawRoundedBox(rect, Surfaces.m_base, Surfaces.m_borderColor, Theme.cornerR, Theme.borderWidth);
+		internal static void drawWindow(Rect rect) => Theme.drawBox(rect, Surfaces.m_base, Surfaces.m_borderColor, Theme.cornerR, Theme.borderWidth);
 
-		private static bool tryWindowBox(Rect rect, out BoxMetrics box)
+		internal static void fillWindow(Rect rect, Color fill)
 		{
-			box = default;
-			if (!Gui.repainting)
-				return false;
-
-			box = Theme.windowBox(rect);
-			return !box.empty;
-		}
-
-		internal static void drawWindowFill(Rect rect, Color fill)
-		{
-			if (!Theme.tryWindowBox(rect, out BoxMetrics box))
+			if (!Theme.tryBox(rect, out BoxMetrics box))
 				return;
 
 			Theme.regionShape(box, out Rect fillRect, out float fillRadius);
-			Theme.drawRoundedShape(fillRect, fill, VectorMath.v4(0f, 0f, 0f, 0f), Theme.uniformRadii(fillRadius));
+			Theme.drawShape(fillRect, fill, VectorMath.v4(0f, 0f, 0f, 0f), Theme.uniformRadii(fillRadius));
 		}
 
-		internal static void drawWindowImage(Rect rect, Texture texture, ScaleMode scaleMode, Color tint)
+		internal static void drawImage(Rect rect, Texture texture, ScaleMode scaleMode, Color tint)
 		{
-			if (!Theme.tryWindowBox(rect, out BoxMetrics box))
+			if (!Theme.tryBox(rect, out BoxMetrics box))
 				return;
 
 			Theme.regionShape(box, out Rect fillRect, out float fillRadius);
-			Gui.drawRoundedTexture(fillRect, texture, scaleMode, ColorMath.modulate(tint, Gui.color), VectorMath.v4(0f, 0f, 0f, 0f), Theme.uniformRadii(fillRadius));
+			Gui.drawRounded(fillRect, texture, scaleMode, ColorMath.modulate(tint, Gui.color), VectorMath.v4(0f, 0f, 0f, 0f), Theme.uniformRadii(fillRadius));
 		}
 
-		internal static void drawImageBg(Rect rect)
+		internal static void drawBackdrop(Rect rect)
 		{
-			if (!MenuWindowBackground.draw(rect))
+			if (!Backdrop.draw(rect))
 			{
-				Theme.drawWindowBg(rect);
+				Theme.drawWindow(rect);
 				return;
 			}
 
 			Theme.drawOutline(rect, Surfaces.m_borderColor);
 		}
 
-		internal static void drawPopupBg(Rect rect)
+		internal static void drawPopup(Rect rect)
 		{
-			Theme.drawRoundedBox(rect, Surfaces.m_base, Theme.m_popupBorder, Theme.cornerR, Theme.borderWidth);
-			Theme.drawBottomShadow(rect, Surfaces.m_base);
+			Theme.drawBox(rect, Surfaces.m_base, Theme.m_popupBorder, Theme.cornerR, Theme.borderWidth);
+			Theme.drawShadow(rect, Surfaces.m_base);
 		}
 
-		internal static void drawPanelBg(Rect rect) => Theme.drawRoundedBox(rect, ColorMath.fade(Surfaces.m_panel, Theme.panelAlpha), Surfaces.m_borderColor, Theme.cornerR, Theme.borderWidth);
-		internal static void drawBlockBg(Rect rect) => Theme.drawRoundedBox(rect, Theme.blockFill, Theme.m_blockBorder, Theme.cornerR, Theme.borderWidth);
+		internal static void drawPanel(Rect rect) => Theme.drawBox(rect, ColorMath.fade(Surfaces.m_panel, Theme.panelAlpha), Surfaces.m_borderColor, Theme.cornerR, Theme.borderWidth);
+		internal static void drawBlock(Rect rect) => Theme.drawBox(rect, Theme.blockFill, Theme.m_blockBorder, Theme.cornerR, Theme.borderWidth);
 
-		internal static void drawTooltipBg(Rect rect)
+		internal static void drawTooltip(Rect rect)
 		{
-			Theme.drawRoundedBox(rect, Surfaces.m_surface1, Surfaces.m_overlay0, Theme.cornerR, Theme.borderWidth);
-			Theme.drawBottomShadow(rect, Surfaces.m_surface1);
+			Theme.drawBox(rect, Surfaces.m_surface1, Surfaces.m_overlay0, Theme.cornerR, Theme.borderWidth);
+			Theme.drawShadow(rect, Surfaces.m_surface1);
 		}
 
-		internal static void drawSidebarBg(Rect rect) => Theme.drawRoundedBox(rect, ColorMath.fade(Surfaces.m_mantle, Theme.panelAlpha), Surfaces.kTransparent, Theme.cornerR, 0f);
-		internal static void drawInsetBg(Rect rect)
+		internal static void drawSidebar(Rect rect) => Theme.drawBox(rect, ColorMath.fade(Surfaces.m_mantle, Theme.panelAlpha), Surfaces.kTransparent, Theme.cornerR, 0f);
+
+		internal static void drawInset(Rect rect)
 		{
 			const float kInsetDepth = 0.5f;
-			Theme.drawRoundedBox(rect, ColorMath.fade(ColorMath.lerp(Surfaces.m_surface0, Surfaces.m_mantle, kInsetDepth), Theme.blockAlpha), ColorMath.kTransparent, Theme.cornerR, 0f);
+			Theme.drawBox(rect, ColorMath.fade(ColorMath.lerp(Surfaces.m_surface0, Surfaces.m_mantle, kInsetDepth), Theme.blockAlpha), ColorMath.kTransparent, Theme.cornerR, 0f);
 		}
 
-		internal static void drawLogBg(Rect rect) => Theme.drawRoundedBox(rect, ColorMath.fade(Surfaces.m_mantle, Theme.blockAlpha), Surfaces.m_subtleBorder, Theme.cornerR, Theme.borderWidth);
+		internal static void drawLog(Rect rect) => Theme.drawBox(rect, ColorMath.fade(Surfaces.m_mantle, Theme.blockAlpha), Surfaces.m_subtleBorder, Theme.cornerR, Theme.borderWidth);
 
-		internal static void drawTitleBand(Rect windowRect, float bandH, float accentH, Color overlay)
+		internal static void drawTitle(Rect windowRect, float bandH, float accentH, Color overlay)
 		{
 			if (!Gui.repainting)
 				return;
@@ -489,16 +483,16 @@ namespace Trellis
 				fill = ColorMath.over(overlay, fill);
 
 			float bottom = Theme.bandBottom(box, bandH);
-			Theme.drawBandFill(box, bottom, fill);
+			Theme.fillBand(box, bottom, fill);
 
 			Gui.drawStroke(Theme.bandRule(box, bottom, box.m_border), Surfaces.m_borderColor);
 			Gui.drawStroke(Theme.bandRule(box, bottom, accentH), Theme.titleAccent);
-			Theme.drawShadowRule(box, bottom, fill);
+			Theme.drawRule(box, bottom, fill);
 		}
 
-		internal static void drawTitleBand(Rect windowRect, float bandH, float accentH) => Theme.drawTitleBand(windowRect, bandH, accentH, ColorMath.kTransparent);
+		internal static void drawTitle(Rect windowRect, float bandH, float accentH) => Theme.drawTitle(windowRect, bandH, accentH, ColorMath.kTransparent);
 
-		internal static void drawPopupBand(Rect popupRect, float bandH, float accentH)
+		internal static void drawBand(Rect popupRect, float bandH, float accentH)
 		{
 			if (!Gui.repainting)
 				return;
@@ -508,33 +502,23 @@ namespace Trellis
 				return;
 
 			float bottom = Theme.bandBottom(box, bandH);
-			Theme.drawBandFill(box, bottom, Surfaces.m_mantle);
+			Theme.fillBand(box, bottom, Surfaces.m_mantle);
 
 			Gui.drawStroke(Theme.bandRule(box, bottom, accentH), Theme.m_popupBorder);
 		}
 
-		internal static void drawSheetBg(Rect rect)
+		internal static void drawSheet(Rect rect)
 		{
-			Theme.drawWindowBg(rect);
-			Theme.drawBottomShadow(rect, Surfaces.m_base);
+			Theme.drawWindow(rect);
+			Theme.drawShadow(rect, Surfaces.m_base);
 		}
 
-		internal static void drawBottomShadow(Rect rect, Color surface)
+		internal static void drawShadow(Rect rect, Color surface)
 		{
-			if (!Theme.tryWindowBox(rect, out BoxMetrics box))
+			if (!Theme.tryBox(rect, out BoxMetrics box))
 				return;
 
-			Theme.drawShadowRule(box, RectMath.yMax(box.inner) - Gui.snapThickness(ThemeConstants.Chrome.kShadowLine), surface);
-		}
-
-		private static void drawShadowRule(in BoxMetrics box, float top, Color surface)
-		{
-			float bottom = top + Gui.snapThickness(ThemeConstants.Chrome.kShadowLine);
-
-			bool clear = top >= RectMath.y(box.m_outer) + box.m_radius && bottom <= RectMath.yMax(box.m_outer) - box.m_radius;
-
-			float inset = clear ? box.m_border : FastMath.max(box.m_border, box.m_radius);
-			Gui.drawStroke(RectMath.minMax(RectMath.x(box.m_outer) + inset, top, RectMath.xMax(box.m_outer) - inset, bottom), ColorMath.shade(surface, ThemeConstants.Chrome.kShadowShade));
+			Theme.drawRule(box, RectMath.yMax(box.inner) - Gui.snapThickness(ThemeConstants.Chrome.kShadowLine), surface);
 		}
 
 		internal static Rect windowInner(Rect windowRect) => RectMath.inset(windowRect, Theme.borderWidth);
@@ -547,9 +531,9 @@ namespace Trellis
 			return RectMath.minMax(RectMath.x(inner), top, RectMath.xMax(inner), RectMath.yMax(inner));
 		}
 
-		internal static void drawWindowRegion(Rect windowRect, Rect region, Color fill) => Theme.drawWindowRegion(windowRect, region, Gui.whiteTexture, fill);
+		internal static void drawRegion(Rect windowRect, Rect region, Color fill) => Theme.drawRegion(windowRect, region, Gui.whiteTexture, fill);
 
-		internal static void drawWindowRegion(Rect windowRect, Rect region, Texture texture, Color tint)
+		internal static void drawRegion(Rect windowRect, Rect region, Texture texture, Color tint)
 		{
 			if (!Gui.repainting || tint.a <= 0f)
 				return;
@@ -563,12 +547,12 @@ namespace Trellis
 
 		internal static Color dragTint(float progress) => ColorMath.fade(Theme.m_accent, Theme.accentAlpha(ThemeConstants.kAlphaFaint) * FastMath.clamp01(progress));
 		internal static Color hopTint(float progress) => ColorMath.fade(Theme.m_accent, Theme.accentAlpha(ThemeConstants.kAlphaGlow) * FastMath.clamp01(progress));
-		internal static void drawTopAccent(Rect boxRect, Texture texture) => Theme.drawTopAccent(boxRect, texture, 0f, TopAccent.kThickness);
-		internal static void drawTopAccent(Rect boxRect, Color color) => Theme.drawTopAccent(boxRect, color, 0f, TopAccent.kThickness);
+		internal static void drawAccent(Rect boxRect, Texture texture) => Theme.drawAccent(boxRect, texture, 0f, TopAccent.kThickness);
+		internal static void drawAccent(Rect boxRect, Color color) => Theme.drawAccent(boxRect, color, 0f, TopAccent.kThickness);
 
-		internal static void drawTopAccent(Rect boxRect, Texture texture, float insetX, float thickness)
+		internal static void drawAccent(Rect boxRect, Texture texture, float insetX, float thickness)
 		{
-			if (!Theme.tryWindowBox(boxRect, out BoxMetrics box))
+			if (!Theme.tryBox(boxRect, out BoxMetrics box))
 				return;
 
 			Gui.drawStroke(Theme.accentRect(box, insetX, thickness), texture);
@@ -583,7 +567,7 @@ namespace Trellis
 			if (!(!box.empty && box.m_border > 0f))
 				return;
 
-			Theme.drawRoundedFrame(box.m_outer, color, box.m_border, box.m_radius);
+			Theme.drawFrame(box.m_outer, color, box.m_border, box.m_radius);
 		}
 
 		internal static void drawHalo(Rect rect, Color color)
@@ -596,10 +580,10 @@ namespace Trellis
 				return;
 
 			float radius = box.m_radius > 0f ? box.m_radius + box.m_border : 0f;
-			Theme.drawRoundedFrame(RectMath.inflate(box.m_outer, box.m_border), color, box.m_border, radius);
+			Theme.drawFrame(RectMath.inflate(box.m_outer, box.m_border), color, box.m_border, radius);
 		}
 
-		internal static void drawRoundedBox(Rect rect, Color fill, Color border, float radius, float borderWidth)
+		internal static void drawBox(Rect rect, Color fill, Color border, float radius, float borderWidth)
 		{
 			if (!Gui.repainting)
 				return;
@@ -610,23 +594,23 @@ namespace Trellis
 
 			bool framed = border.a > 0f && box.m_border > 0f;
 			if (fill.a > 0f)
-				Theme.drawBoxFill(box, fill, framed);
+				Theme.fillBox(box, fill, framed);
 
 			if (!framed)
 				return;
 
 			// the frame ring carries the fill under it so a fade composites one layer there not two
 			Color ring = fill.a > 0f ? GraphicsInfo.guiOver(border, fill) : border;
-			Theme.drawRoundedFrame(box.m_outer, ring, box.m_border, box.m_radius);
+			Theme.drawFrame(box.m_outer, ring, box.m_border, box.m_radius);
 		}
 
-		internal static void drawRoundedTint(Rect rect, Color color)
+		internal static void drawTint(Rect rect, Color color)
 		{
-			if (color.a <= 0f || !Theme.tryWindowBox(rect, out BoxMetrics box))
+			if (color.a <= 0f || !Theme.tryBox(rect, out BoxMetrics box))
 				return;
 
 			Theme.tintShape(box, out Rect tintRect, out float tintRadius);
-			Theme.drawRoundedShape(tintRect, color, VectorMath.v4(0f, 0f, 0f, 0f), Theme.uniformRadii(tintRadius));
+			Theme.drawShape(tintRect, color, VectorMath.v4(0f, 0f, 0f, 0f), Theme.uniformRadii(tintRadius));
 		}
 
 		internal static WidgetChrome chromeOf(GUIStyle style)
@@ -639,8 +623,8 @@ namespace Trellis
 			return null;
 		}
 
-		internal static void drawChrome(Rect rect, WidgetChrome chrome, float hoverT, bool active) => Theme.drawChromeState(rect, chrome, hoverT, active, Theme.controlR);
-		internal static void drawThumb(Rect rect, float hoverT, bool dragging) => Theme.drawChromeState(rect, Theme.kThumbChrome, hoverT, dragging, FastMath.min(RectMath.w(rect), RectMath.h(rect)) * 0.5f);
+		internal static void drawChrome(Rect rect, WidgetChrome chrome, float hoverT, bool active) => Theme.drawState(rect, chrome, hoverT, active, Theme.controlR);
+		internal static void drawThumb(Rect rect, float hoverT, bool dragging) => Theme.drawState(rect, Theme.kThumbChrome, hoverT, dragging, FastMath.min(RectMath.w(rect), RectMath.h(rect)) * 0.5f);
 
 		internal static void drawCheckbox(Rect rect, float onT, float hoverT)
 		{
@@ -654,10 +638,10 @@ namespace Trellis
 			Color onFill = ColorMath.lerpVisible(Theme.kCheckOn.m_normalFill, Theme.kCheckOn.m_hoverFill, hoverT);
 
 			Color onBorder = ColorMath.lerpVisible(Theme.kCheckOn.m_normalBorder, Theme.kCheckOn.m_hoverBorder, hoverT);
-			Theme.drawRoundedBox(rect, ColorMath.lerpVisible(offFill, onFill, onT), ColorMath.lerpVisible(offBorder, onBorder, onT), Theme.controlR, Theme.borderWidth);
+			Theme.drawBox(rect, ColorMath.lerpVisible(offFill, onFill, onT), ColorMath.lerpVisible(offBorder, onBorder, onT), Theme.controlR, Theme.borderWidth);
 		}
 
-		internal static void drawField(Rect rect, bool hovered, bool focused) => Theme.drawChromeState(rect, Theme.kFieldChrome, hovered ? 1f : 0f, focused, Theme.controlR);
+		internal static void drawField(Rect rect, bool hovered, bool focused) => Theme.drawState(rect, Theme.kFieldChrome, hovered ? 1f : 0f, focused, Theme.controlR);
 
 		internal static GUIStyle derive(GUIStyle source)
 		{
@@ -669,7 +653,65 @@ namespace Trellis
 			return new GUIStyle(source);
 		}
 
-		internal static void cleanup()
+		internal static void drawFade(Rect rect, Texture2D texture, float endWidth)
+		{
+			if (!Gui.repainting || !Live.alive(texture))
+				return;
+
+			Rect snapped = Gui.snap(rect);
+			if (RectMath.w(snapped) <= 0f || RectMath.h(snapped) <= 0f)
+				return;
+
+			Theme.drawSlices(snapped, texture, false, endWidth, EdgeFade.kEndFraction);
+		}
+
+		internal static void drawEdge(Rect rect, bool vertical)
+		{
+			Texture2D texture = vertical ? Theme.edgeV : Theme.edgeH;
+			if (!Gui.repainting || !Live.alive(texture))
+				return;
+
+			Rect snapped = Gui.snapStroke(rect);
+			if (RectMath.w(snapped) <= 0f || RectMath.h(snapped) <= 0f)
+				return;
+
+			Theme.drawSlices(snapped, texture, vertical, EdgeLine.kCapLength, EdgeLine.kCapFraction);
+		}
+
+		// unity RotateAroundPivot pivots wrong under the menu scale so the sweep is baked
+		internal static Texture2D disclosureCaret(float progress, bool hovered)
+		{
+			Texture2D[] frames = hovered ? Theme.m_hoverFrames : Theme.m_caretFrames;
+			if (frames == null)
+				return null;
+
+			int index = FastMath.clamp(FastMath.roundInt(progress * (Caret.kFrames - 1)), 0, Caret.kFrames - 1);
+			return frames[index];
+		}
+
+		internal static float edgeWeight(float distance) => 1f - EasingMath.smoothStep(EasingMath.normalize(distance, EdgeFade.kCoreFraction, 1f));
+
+		private static bool tryBox(Rect rect, out BoxMetrics box)
+		{
+			box = default;
+			if (!Gui.repainting)
+				return false;
+
+			box = Theme.windowBox(rect);
+			return !box.empty;
+		}
+
+		private static void drawRule(in BoxMetrics box, float top, Color surface)
+		{
+			float bottom = top + Gui.snapThickness(ThemeConstants.Chrome.kShadowLine);
+
+			bool clear = top >= RectMath.y(box.m_outer) + box.m_radius && bottom <= RectMath.yMax(box.m_outer) - box.m_radius;
+
+			float inset = clear ? box.m_border : FastMath.max(box.m_border, box.m_radius);
+			Gui.drawStroke(RectMath.minMax(RectMath.x(box.m_outer) + inset, top, RectMath.xMax(box.m_outer) - inset, bottom), ColorMath.shade(surface, ThemeConstants.Chrome.kShadowShade));
+		}
+
+		private static void cleanup()
 		{
 			foreach (Texture2D texture in Theme.kTrackedTextures)
 				Textures.destroy(texture);
@@ -695,42 +737,6 @@ namespace Trellis
 			Theme.m_initialized = false;
 		}
 
-		internal static void drawEdgeFade(Rect rect, Texture2D texture, float endWidth)
-		{
-			if (!Gui.repainting || !Live.isUnityAlive(texture))
-				return;
-
-			Rect snapped = Gui.snapRect(rect);
-			if (RectMath.w(snapped) <= 0f || RectMath.h(snapped) <= 0f)
-				return;
-
-			Theme.drawThreeSlice(snapped, texture, false, endWidth, EdgeFade.kEndFraction);
-		}
-
-		internal static void drawEdgeLine(Rect rect, bool vertical)
-		{
-			Texture2D texture = vertical ? Theme.edgeLineV : Theme.edgeLineH;
-			if (!Gui.repainting || !Live.isUnityAlive(texture))
-				return;
-
-			Rect snapped = Gui.snapStroke(rect);
-			if (RectMath.w(snapped) <= 0f || RectMath.h(snapped) <= 0f)
-				return;
-
-			Theme.drawThreeSlice(snapped, texture, vertical, EdgeLine.kCapLength, EdgeLine.kCapFraction);
-		}
-
-		// unity RotateAroundPivot pivots wrong under the menu scale so the sweep is baked
-		internal static Texture2D disclosureCaret(float progress, bool hovered)
-		{
-			Texture2D[] frames = hovered ? Theme.m_caretHoverFrames : Theme.m_caretFrames;
-			if (frames == null)
-				return null;
-
-			int index = FastMath.clamp(FastMath.roundToInt(progress * (Caret.kFrames - 1)), 0, Caret.kFrames - 1);
-			return frames[index];
-		}
-
 		private static bool rebuildDue()
 		{
 			float now = Gui.unscaledTime;
@@ -749,11 +755,11 @@ namespace Trellis
 
 			ThemeTint.retintChanged();
 
-			Theme.refreshStyleText();
+			Theme.refreshText();
 			Theme.refreshCursor();
 		}
 
-		private static void refreshStyleText()
+		private static void refreshText()
 		{
 			for (int i = 0; i < Theme.kStyleTexts.Count; i++)
 			{
@@ -764,11 +770,11 @@ namespace Trellis
 					continue;
 
 				entry.m_applied = color;
-				Theme.applyStyleText(entry.m_style, color);
+				Theme.applyText(entry.m_style, color);
 			}
 		}
 
-		private static void applyStyleText(GUIStyle style, Color color)
+		private static void applyText(GUIStyle style, Color color)
 		{
 			Color resolved = GraphicsInfo.shaderColor(color);
 			style.normal.textColor = resolved;
@@ -779,7 +785,8 @@ namespace Trellis
 
 		private static void refreshCursor()
 		{
-			if (Theme.m_cursorApplied && ColorMath.approxEqual(Theme.m_cursorText, Text.m_primary) && ColorMath.approxEqual(Theme.m_cursorAccent, Theme.m_accent))
+			bool current = Theme.m_cursorApplied && ColorMath.approxEqual(Theme.m_cursorText, Text.m_primary) && ColorMath.approxEqual(Theme.m_cursorAccent, Theme.m_accent);
+			if (current)
 				return;
 
 			Theme.m_cursorText = Text.m_primary;
@@ -796,7 +803,7 @@ namespace Trellis
 
 		private static Color shaded(Color color, HsvDelta delta)
 		{
-			ColorMath.rgbToHsv(color, out float h, out float s, out float v);
+			ColorMath.toHsv(color, out float h, out float s, out float v);
 			return delta.apply(h, s, v);
 		}
 
@@ -816,8 +823,8 @@ namespace Trellis
 
 			float value = FastMath.clamp01(FastMath.max(baseColor.r, FastMath.max(baseColor.g, baseColor.b)));
 
-			Color cast = ColorMath.hsvToColor(accentHue, castSaturation, value, 1f);
-			return ColorMath.lerp(baseColor, cast, FastMath.clamp01(tint * TintModel.kTintBlend));
+			Color cast = ColorMath.fromHsv(accentHue, castSaturation, value, 1f);
+			return ColorMath.lerp(baseColor, cast, FastMath.clamp01(tint * TintModel.kBlend));
 		}
 
 		private static Color borderColor(Color border, Color neighbour, float strength)
@@ -868,9 +875,9 @@ namespace Trellis
 
 			float brightness = FastMath.clamp(ThemeConfig.Brightness, ThemeConfig.Limits.kMinBrightness, ThemeConfig.Limits.kMaxBrightness);
 
-			float borderStrength = FastMath.clamp(ThemeConfig.BorderStrength, ThemeConfig.Limits.kMinBorderStrength, ThemeConfig.Limits.kMaxBorderStrength);
+			float borderStrength = FastMath.clamp(ThemeConfig.BorderStrength, ThemeConfig.Limits.BorderStrength.kMin, ThemeConfig.Limits.BorderStrength.kMax);
 
-			float textBrightness = FastMath.clamp(ThemeConfig.TextBrightness, ThemeConfig.Limits.kMinTextBrightness, ThemeConfig.Limits.kMaxTextBrightness);
+			float textBrightness = FastMath.clamp(ThemeConfig.TextBrightness, ThemeConfig.Limits.TextBrightness.kMin, ThemeConfig.Limits.TextBrightness.kMax);
 
 			Surfaces.m_base = Theme.slot(ThemeSlot.Window, Theme.stylize(BaseHex.kBase, tintHue, tintSat, tint, brightness));
 			Surfaces.m_mantle = Theme.surfaceColor(ThemeSlot.TitleBar, BaseHex.kMantle, tintHue, tintSat, tint, brightness, contrast);
@@ -896,14 +903,14 @@ namespace Trellis
 			Status.m_green = Theme.slot(ThemeSlot.Positive, ColorHex.parse(BaseHex.kPositive));
 			Status.m_gold = Theme.slot(ThemeSlot.Warning, ColorHex.parse(BaseHex.kWarning));
 			Status.m_red = Theme.slot(ThemeSlot.Danger, ColorHex.parse(BaseHex.kDanger));
-			ColorMath.rgbToHsv(Status.m_red, out float redH, out float redS, out float redV);
+			ColorMath.toHsv(Status.m_red, out float redH, out float redS, out float redV);
 			Status.m_redHover = ThemeConstants.kStatusHover.apply(redH, redS, redV);
 		}
 
 		private static void buildShape()
 		{
 			Theme.cornerR = FastMath.clamp(ThemeConfig.CornerRadius, ThemeConfig.Limits.kMinRadius, ThemeConfig.Limits.kMaxRadius);
-			Theme.borderWidth = FastMath.clamp(ThemeConfig.BorderWidth, ThemeConfig.Limits.kMinBorderWidth, ThemeConfig.Limits.kMaxBorderWidth);
+			Theme.borderWidth = FastMath.clamp(ThemeConfig.BorderWidth, ThemeConfig.Limits.BorderWidth.kMin, ThemeConfig.Limits.BorderWidth.kMax);
 			Theme.controlR = Theme.controlRadius();
 		}
 
@@ -934,7 +941,7 @@ namespace Trellis
 
 			Theme.kSubTab.set(Surfaces.m_surface1, clear, Surfaces.m_surface2, clear, Surfaces.m_overlay0, clear);
 
-			Theme.kActiveSubTab.set(Surfaces.m_surface2, clear, Surfaces.m_surface2, clear, Surfaces.m_overlay0, clear);
+			Theme.kActiveSub.set(Surfaces.m_surface2, clear, Surfaces.m_surface2, clear, Surfaces.m_overlay0, clear);
 
 			Theme.kDropdownChrome.set(Surfaces.m_surface1, clear, Surfaces.m_surface2, Theme.m_accent, Surfaces.m_surface1, Theme.m_accentDim);
 
@@ -963,13 +970,13 @@ namespace Trellis
 		{
 			Theme.sizeSlots();
 			Theme.m_accent = ColorPicker.resolve(Theme.kAccentPicker, Theme.AccentColor);
-			ColorMath.rgbToHsv(Theme.m_accent, out float ah, out float aS, out float av);
+			ColorMath.toHsv(Theme.m_accent, out float ah, out float aS, out float av);
 
 			float tintH = ah;
 
 			float tintS = aS;
-			if (ThemeConfig.TintSource == SurfaceTintSource.Custom)
-				ColorMath.rgbToHsv(ColorPicker.resolve(Theme.kTintPicker, ThemeConfig.TintColor), out tintH, out tintS, out float valueValue);
+			if (ThemeConfig.TintSource == TintMode.Custom)
+				ColorMath.toHsv(ColorPicker.resolve(Theme.kTintPicker, ThemeConfig.TintColor), out tintH, out tintS, out float value);
 			Theme.buildSurfaces(tintH, tintS);
 			Theme.buildStatus();
 			Theme.m_accentHover = Theme.slot(ThemeSlot.AccentHover, ThemeConstants.kHover.apply(ah, aS, av));
@@ -985,7 +992,7 @@ namespace Trellis
 			Theme.m_sliderFill = Theme.slot(ThemeSlot.SliderThumb, Theme.m_accent);
 			Theme.m_trackFill = Theme.slot(ThemeSlot.SliderTrack, Surfaces.m_surface1);
 			Theme.m_scrollFill = Theme.slot(ThemeSlot.ScrollThumb, Theme.m_accent);
-			Theme.m_hoverText = Theme.slot(ThemeSlot.HoverText, ColorMath.hsvAtLuminance(ah, aS, HoverText.kTargetLuminance, 1f));
+			Theme.m_hoverText = Theme.slot(ThemeSlot.HoverText, ColorMath.atLuminance(ah, aS, HoverText.kTargetLuminance, 1f));
 			Theme.m_tabFill = Theme.slot(ThemeSlot.TabActiveFill, ColorMath.lerp(Surfaces.m_surface1, Theme.m_accent, TabStyle.kFillMix));
 			Theme.m_tabHover = ColorMath.lerp(Theme.m_tabFill, Theme.m_accent, TabStyle.kHoverLift);
 			Theme.m_caretNormal = Text.m_secondary;
@@ -1001,7 +1008,7 @@ namespace Trellis
 			UiLog.debug("[Theme.initCore] start");
 
 			Theme.m_correctionVersion = GraphicsInfo.correctionVersion;
-			Theme.m_themeHash = ThemeConfig.bakeHash();
+			Theme.m_hash = ThemeConfig.bakeHash();
 			Theme.buildColors();
 			Theme.buildShape();
 
@@ -1015,10 +1022,10 @@ namespace Trellis
 
 			UiLog.debug("[Theme.initCore] stage box+flat textures done");
 
-			Theme.edgeLineH = Theme.createEdgeLine(() => Theme.m_edgeHighlight, false);
-			Theme.edgeLineV = Theme.createEdgeLine(() => Theme.m_edgeHighlight, true);
-			Theme.scrollFadeTop = Theme.createEdgeFade(() => Theme.scrollBackdrop, true);
-			Theme.scrollFadeBottom = Theme.createEdgeFade(() => Theme.scrollBackdrop, false);
+			Theme.edgeH = Theme.createLine(() => Theme.m_edgeHighlight, false);
+			Theme.edgeV = Theme.createLine(() => Theme.m_edgeHighlight, true);
+			Theme.fadeTop = Theme.createFade(() => Theme.scrollBackdrop, true);
+			Theme.fadeBottom = Theme.createFade(() => Theme.scrollBackdrop, false);
 			Theme.sliderTrack = Theme.createFlat(() => Theme.m_trackFill);
 			Theme.scrollTrack = Theme.createFlat(() => Surfaces.m_mantle);
 			Theme.scrollThumb = Theme.createFlat(Theme.scrollHover);
@@ -1060,12 +1067,12 @@ namespace Trellis
 			Theme.toggleLabel.richText = true;
 			Theme.toggleLabel.clipping = TextClipping.Clip;
 			Theme.toggleLabel.alignment = TextAnchor.MiddleLeft;
-			Theme.toggleLabelHover = Theme.recolor(Theme.toggleLabel, () => Theme.m_hoverText);
-			Theme.toggleLabelWrap = Theme.createStyle(font, FontSizes.kBody, () => Text.m_primary);
-			Theme.toggleLabelWrap.richText = true;
-			Theme.toggleLabelWrap.wordWrap = true;
-			Theme.toggleLabelWrap.alignment = TextAnchor.UpperLeft;
-			Theme.toggleLabelWrapHover = Theme.recolor(Theme.toggleLabelWrap, () => Theme.m_hoverText);
+			Theme.toggleHover = Theme.recolor(Theme.toggleLabel, () => Theme.m_hoverText);
+			Theme.toggleWrap = Theme.createStyle(font, FontSizes.kBody, () => Text.m_primary);
+			Theme.toggleWrap.richText = true;
+			Theme.toggleWrap.wordWrap = true;
+			Theme.toggleWrap.alignment = TextAnchor.UpperLeft;
+			Theme.wrapHover = Theme.recolor(Theme.toggleWrap, () => Theme.m_hoverText);
 			Theme.title = Theme.createStyle(font, FontSizes.kTitle, () => Text.m_primary);
 			Theme.title.fontStyle = FontStyle.Bold;
 			Theme.title.richText = true;
@@ -1075,7 +1082,7 @@ namespace Trellis
 			Theme.statusLabel.clipping = TextClipping.Clip;
 			Theme.button = Theme.createStyle(font, FontSizes.kBody, () => Text.m_primary);
 			Theme.button.alignment = TextAnchor.MiddleCenter;
-			Theme.button.padding = new RectOffset(Theme.kPadLeft, Theme.kPadRight, Theme.kPadTop, Theme.kPadBottom);
+			Theme.button.padding = new RectOffset(Theme.Pad.kLeft, Theme.Pad.kRight, Theme.Pad.kTop, Theme.Pad.kBottom);
 			Theme.kButtonChrome.m_style = Theme.button;
 			Theme.dangerButton = Theme.recolor(Theme.button, () => Text.m_primary);
 			Theme.dangerButton.fontStyle = FontStyle.Bold;
@@ -1083,21 +1090,21 @@ namespace Trellis
 			Theme.tab = Theme.createStyle(font, FontSizes.kCompact, () => Text.m_secondary);
 			Theme.tab.alignment = TextAnchor.MiddleLeft;
 			Theme.tab.richText = true;
-			Theme.tab.padding = new RectOffset(Theme.kTabPadLeft, Theme.kTabPadRight, Theme.kPadTop, Theme.kPadBottom);
+			Theme.tab.padding = new RectOffset(Theme.Pad.kTabLeft, Theme.Pad.kTabRight, Theme.Pad.kTop, Theme.Pad.kBottom);
 			Theme.kTabChrome.m_style = Theme.tab;
 			Theme.activeTab = Theme.recolor(Theme.tab, () => Text.m_primary);
 			Theme.activeTab.fontStyle = FontStyle.Bold;
 			Theme.kActiveTab.m_style = Theme.activeTab;
 			Theme.subTab = Theme.createStyle(font, FontSizes.kCompact, () => Text.m_secondary);
 			Theme.subTab.alignment = TextAnchor.MiddleCenter;
-			Theme.subTab.padding = new RectOffset(Theme.kSubTabPadLeft, Theme.kSubTabPadRight, Theme.kPadTop, Theme.kPadBottom);
+			Theme.subTab.padding = new RectOffset(Theme.Pad.kSubLeft, Theme.Pad.kSubRight, Theme.Pad.kTop, Theme.Pad.kBottom);
 			Theme.kSubTab.m_style = Theme.subTab;
-			Theme.activeSubTab = Theme.recolor(Theme.subTab, () => Text.m_primary);
-			Theme.activeSubTab.fontStyle = FontStyle.Bold;
-			Theme.kActiveSubTab.m_style = Theme.activeSubTab;
+			Theme.activeSub = Theme.recolor(Theme.subTab, () => Text.m_primary);
+			Theme.activeSub.fontStyle = FontStyle.Bold;
+			Theme.kActiveSub.m_style = Theme.activeSub;
 			Theme.dropdownButton = Theme.createStyle(font, FontSizes.kCompact, () => Text.m_primary);
 			Theme.dropdownButton.alignment = TextAnchor.MiddleLeft;
-			Theme.dropdownButton.padding = new RectOffset(Theme.kDropdownPadLeft, Theme.kDropdownPadRight, Theme.kPadTop, Theme.kPadBottom);
+			Theme.dropdownButton.padding = new RectOffset(Theme.Pad.kDropdownLeft, Theme.Pad.kDropdownRight, Theme.Pad.kTop, Theme.Pad.kBottom);
 			Theme.dropdownButton.clipping = TextClipping.Clip;
 			Theme.kDropdownChrome.m_style = Theme.dropdownButton;
 			Theme.dropdownOpen = Theme.recolor(Theme.dropdownButton, () => Text.m_primary);
@@ -1106,13 +1113,13 @@ namespace Trellis
 			Theme.kKeybindCapture.m_style = Theme.keybindCapture;
 			Theme.dropdownItem = Theme.createStyle(font, FontSizes.kCompact, () => Text.m_primary);
 			Theme.dropdownItem.alignment = TextAnchor.MiddleLeft;
-			Theme.dropdownItem.padding = new RectOffset(Theme.kItemPadLeft, Theme.kItemPadRight, Theme.kPadTop, Theme.kPadBottom);
+			Theme.dropdownItem.padding = new RectOffset(Theme.Pad.kItemLeft, Theme.Pad.kItemRight, Theme.Pad.kTop, Theme.Pad.kBottom);
 			Theme.sectionHeader = Theme.createStyle(font, FontSizes.kBody, () => Theme.m_sectionTitle);
 			Theme.sectionHeader.fontStyle = FontStyle.Bold;
 			Theme.sectionHeader.richText = true;
 			Theme.sectionHeader.clipping = TextClipping.Clip;
 			Theme.sectionHeader.alignment = TextAnchor.MiddleLeft;
-			Theme.sectionHeader.padding = new RectOffset(Theme.kSectionPadLeft, 0, 0, 0);
+			Theme.sectionHeader.padding = new RectOffset(Theme.Pad.kSectionLeft, 0, 0, 0);
 			Theme.subHeader = Theme.createStyle(font, FontSizes.kCompact, () => Text.m_secondary);
 			Theme.subHeader.fontStyle = FontStyle.Bold;
 			Theme.subHeader.richText = true;
@@ -1139,7 +1146,7 @@ namespace Trellis
 			Theme.espShadow.font = ShadowFont.of(font);
 			Theme.textField = Theme.createStyle(font, FontSizes.kCompact, () => Text.m_primary);
 			Theme.textField.alignment = TextAnchor.MiddleLeft;
-			Theme.textField.padding = new RectOffset(Theme.kFieldPadLeft, Theme.kFieldPadRight, Theme.kFieldPadTop, Theme.kFieldPadBottom);
+			Theme.textField.padding = new RectOffset(Theme.Pad.kFieldLeft, Theme.Pad.kFieldRight, Theme.Pad.kFieldTop, Theme.Pad.kFieldBottom);
 			Theme.textField.clipping = TextClipping.Clip;
 			Theme.textField.richText = false;
 			Theme.kFieldChrome.m_style = Theme.textField;
@@ -1157,7 +1164,7 @@ namespace Trellis
 			Theme.popupButton = Theme.createStyle(font, FontSizes.kBody, Theme.onAccent);
 			Theme.popupButton.alignment = TextAnchor.MiddleCenter;
 			Theme.popupButton.fontStyle = FontStyle.Bold;
-			Theme.popupButton.padding = new RectOffset(Theme.kPopupPadLeft, Theme.kPopupPadRight, Theme.kPopupPadTop, Theme.kPopupPadBottom);
+			Theme.popupButton.padding = new RectOffset(Theme.Pad.kPopupLeft, Theme.Pad.kPopupRight, Theme.Pad.kPopupTop, Theme.Pad.kPopupBottom);
 			Theme.kPopupChrome.m_style = Theme.popupButton;
 			Theme.notifHeader = Theme.createStyle(font, FontSizes.kCompact, () => Text.m_primary);
 			Theme.notifHeader.fontStyle = FontStyle.Bold;
@@ -1183,7 +1190,7 @@ namespace Trellis
 			Theme.codeGutter.alignment = TextAnchor.MiddleRight;
 			Theme.codeField = Theme.createStyle(font, FontSizes.kSmall, () => Text.m_primary);
 			Theme.codeField.alignment = TextAnchor.MiddleLeft;
-			Theme.codeField.padding = new RectOffset(Theme.kCodePadLeft, Theme.kCodePadRight, 0, 0);
+			Theme.codeField.padding = new RectOffset(Theme.Pad.kCodeLeft, Theme.Pad.kCodeRight, 0, 0);
 			Theme.codeField.clipping = TextClipping.Clip;
 			Theme.codeField.richText = false;
 		}
@@ -1199,34 +1206,34 @@ namespace Trellis
 
 			Theme.m_prewarmedFont = font;
 
-			foreach (int prewarmFontSize in Theme.kPrewarmSizes)
-				FontGlyphCache.requestBoth(font, Theme.kPrewarmChars, prewarmFontSize);
+			foreach (int size in Theme.kPrewarmSizes)
+				GlyphCache.requestBoth(font, Theme.kPrewarmChars, size);
 
 			UiLog.debug($"[Theme.initCore] stage glyph prewarm done ({Theme.kPrewarmSizes.Length} sizes, {timer.ElapsedMilliseconds}ms)");
 		}
 
 		private static void bakeCarets()
 		{
-			if (Theme.m_caretFrames != null && Theme.m_caretHoverFrames != null)
+			if (Theme.m_caretFrames != null && Theme.m_hoverFrames != null)
 				return;
 
 			Theme.m_caretFrames = new Texture2D[Caret.kFrames];
-			Theme.m_caretHoverFrames = new Texture2D[Caret.kFrames];
+			Theme.m_hoverFrames = new Texture2D[Caret.kFrames];
 
 			float step = Caret.kSweepDegrees / (Caret.kFrames - 1);
 			for (int i = 0; i < Caret.kFrames; i++)
 			{
 				float[] coverage = Theme.bakeCoverage(i * step);
 				Theme.m_caretFrames[i] = ThemeTint.create(Caret.kRes, Caret.kRes, coverage, () => Theme.m_caretNormal, FilterMode.Bilinear, true);
-				Theme.m_caretHoverFrames[i] = ThemeTint.create(Caret.kRes, Caret.kRes, coverage, () => Theme.m_caretHover, FilterMode.Bilinear, true);
+				Theme.m_hoverFrames[i] = ThemeTint.create(Caret.kRes, Caret.kRes, coverage, () => Theme.m_caretHover, FilterMode.Bilinear, true);
 
 				Theme.kCaretTextures.Add(Theme.m_caretFrames[i]);
-				Theme.kCaretTextures.Add(Theme.m_caretHoverFrames[i]);
+				Theme.kCaretTextures.Add(Theme.m_hoverFrames[i]);
 			}
 		}
 
-		private static float bandBottom(in BoxMetrics box, float bandH) => RectMath.yMax(Gui.snapRect(RectMath.create(RectMath.x(box.m_outer), RectMath.y(box.m_outer), RectMath.w(box.m_outer), bandH)));
-		private static void drawBandFill(in BoxMetrics box, float bottom, Color fill) => Theme.drawRegion(box, RectMath.minMax(RectMath.x(box.m_outer), RectMath.y(box.m_outer), RectMath.xMax(box.m_outer), bottom), fill);
+		private static float bandBottom(in BoxMetrics box, float bandH) => RectMath.yMax(Gui.snap(RectMath.create(RectMath.x(box.m_outer), RectMath.y(box.m_outer), RectMath.w(box.m_outer), bandH)));
+		private static void fillBand(in BoxMetrics box, float bottom, Color fill) => Theme.drawRegion(box, RectMath.minMax(RectMath.x(box.m_outer), RectMath.y(box.m_outer), RectMath.xMax(box.m_outer), bottom), fill);
 		private static void drawRegion(in BoxMetrics box, Rect region, Color fill) => Theme.drawRegion(box, region, Gui.whiteTexture, fill);
 
 		private static void drawRegion(in BoxMetrics box, Rect region, Texture texture, Color tint)
@@ -1236,7 +1243,7 @@ namespace Trellis
 
 			Theme.regionShape(box, out Rect fillRect, out float fillRadius);
 
-			Rect snapped = Gui.snapRect(region);
+			Rect snapped = Gui.snap(region);
 
 			Rect inner = box.inner;
 
@@ -1263,7 +1270,7 @@ namespace Trellis
 			float cap = FastMath.min(x1 - x0, y1 - y0) * 0.5f;
 
 			Vector4 radii = VectorMath.v4(LayoutMath.nestedRadius(fillRadius, left, top, cap), LayoutMath.nestedRadius(fillRadius, right, top, cap), LayoutMath.nestedRadius(fillRadius, right, bottom, cap), LayoutMath.nestedRadius(fillRadius, left, bottom, cap));
-			Gui.drawRoundedTexture(RectMath.minMax(x0, y0, x1, y1), texture, ScaleMode.StretchToFill, ColorMath.modulate(tint, Gui.color), VectorMath.v4(0f, 0f, 0f, 0f), radii);
+			Gui.drawRounded(RectMath.minMax(x0, y0, x1, y1), texture, ScaleMode.StretchToFill, ColorMath.modulate(tint, Gui.color), VectorMath.v4(0f, 0f, 0f, 0f), radii);
 		}
 
 		private static Rect bandRule(in BoxMetrics box, float bottom, float thickness)
@@ -1276,9 +1283,9 @@ namespace Trellis
 			return RectMath.minMax(RectMath.x(box.m_outer) + inset, top, RectMath.xMax(box.m_outer) - inset, bottom);
 		}
 
-		private static void drawTopAccent(Rect boxRect, Color color, float insetX, float thickness)
+		private static void drawAccent(Rect boxRect, Color color, float insetX, float thickness)
 		{
-			if (!Theme.tryWindowBox(boxRect, out BoxMetrics box))
+			if (!Theme.tryBox(boxRect, out BoxMetrics box))
 				return;
 
 			Gui.drawStroke(Theme.accentRect(box, insetX, thickness), color);
@@ -1293,27 +1300,27 @@ namespace Trellis
 			return RectMath.minMax(RectMath.x(box.m_outer) + inset, RectMath.y(box.m_outer), RectMath.xMax(box.m_outer) - inset, RectMath.y(box.m_outer) + snappedThickness);
 		}
 
-		private static void drawChromeState(Rect rect, WidgetChrome chrome, float hoverT, bool active, float radius)
+		private static void drawState(Rect rect, WidgetChrome chrome, float hoverT, bool active, float radius)
 		{
 			if (!Gui.repainting)
 				return;
 
 			if (active)
 			{
-				Theme.drawRoundedBox(rect, chrome.m_activeFill, chrome.m_activeBorder, radius, Theme.borderWidth);
+				Theme.drawBox(rect, chrome.m_activeFill, chrome.m_activeBorder, radius, Theme.borderWidth);
 				return;
 			}
 
 			Color fill = ColorMath.lerpVisible(chrome.m_normalFill, chrome.m_hoverFill, hoverT);
 
 			Color border = ColorMath.lerpVisible(chrome.m_normalBorder, chrome.m_hoverBorder, hoverT);
-			Theme.drawRoundedBox(rect, fill, border, radius, Theme.borderWidth);
+			Theme.drawBox(rect, fill, border, radius, Theme.borderWidth);
 		}
 
-		private static void drawBoxFill(in BoxMetrics box, Color fill, bool framed)
+		private static void fillBox(in BoxMetrics box, Color fill, bool framed)
 		{
 			Theme.fillShape(box, framed, out Rect fillRect, out float fillRadius);
-			Theme.drawRoundedShape(fillRect, fill, VectorMath.v4(0f, 0f, 0f, 0f), Theme.uniformRadii(fillRadius));
+			Theme.drawShape(fillRect, fill, VectorMath.v4(0f, 0f, 0f, 0f), Theme.uniformRadii(fillRadius));
 		}
 
 		// a region paints after the frame so it stays inside it at every alpha
@@ -1357,15 +1364,15 @@ namespace Trellis
 			radius = FastMath.max(0f, box.m_radius - inset);
 		}
 
-		private static void drawRoundedFrame(Rect rect, Color color, float borderWidth, float radius) => Theme.drawRoundedShape(rect, color, VectorMath.v4(borderWidth, borderWidth, borderWidth, borderWidth), Theme.uniformRadii(radius));
+		private static void drawFrame(Rect rect, Color color, float borderWidth, float radius) => Theme.drawShape(rect, color, VectorMath.v4(borderWidth, borderWidth, borderWidth, borderWidth), Theme.uniformRadii(radius));
 		// the colour overload of DrawTexture never reads GUI.color
-		private static void drawRoundedShape(Rect rect, Color color, Vector4 borderWidths, Vector4 radii) => Gui.drawRoundedTexture(rect, ColorMath.modulate(color, Gui.color), borderWidths, radii);
+		private static void drawShape(Rect rect, Color color, Vector4 borderWidths, Vector4 radii) => Gui.drawRounded(rect, ColorMath.modulate(color, Gui.color), borderWidths, radii);
 		private static Vector4 uniformRadii(float radius) => VectorMath.v4(radius, radius, radius, radius);
 
 		private static GUIStyle createStyle(Font font, int size, Func<Color> textColor)
 		{
 			GUIStyle style = new GUIStyle();
-			if (Live.isUnityAlive(font))
+			if (Live.alive(font))
 				style.font = font;
 			style.fontSize = size;
 			return Theme.bindText(style, textColor);
@@ -1382,7 +1389,7 @@ namespace Trellis
 		private static GUIStyle bindText(GUIStyle style, Func<Color> textColor)
 		{
 			Color color = textColor();
-			Theme.applyStyleText(style, color);
+			Theme.applyText(style, color);
 
 			Theme.kStyleTexts.Add(new StyleText
 			{
@@ -1393,7 +1400,7 @@ namespace Trellis
 			return style;
 		}
 
-		private static Texture2D createHorizontalFade(Func<Color> source, int size)
+		private static Texture2D createHorizontal(Func<Color> source, int size)
 		{
 			float[] alphaWeight = new float[size];
 
@@ -1406,7 +1413,7 @@ namespace Trellis
 			return texture;
 		}
 
-		private static Texture2D createEdgeFade(Func<Color> source, bool opaqueTop)
+		private static Texture2D createFade(Func<Color> source, bool opaqueTop)
 		{
 			float[] alphaWeight = new float[EdgeFade.kWidth * EdgeFade.kHeight];
 
@@ -1424,8 +1431,6 @@ namespace Trellis
 			Theme.kTrackedTextures.Add(texture);
 			return texture;
 		}
-
-		internal static float edgeWeight(float distance) => 1f - EasingMath.smoothStep(EasingMath.normalize(distance, EdgeFade.kCoreFraction, 1f));
 
 		private static float endTaper(int x)
 		{
@@ -1445,7 +1450,7 @@ namespace Trellis
 			return EasingMath.smoothStep((fromEnd + 0.5f) / EdgeLine.kCapTexels);
 		}
 
-		private static Texture2D createEdgeLine(Func<Color> source, bool vertical)
+		private static Texture2D createLine(Func<Color> source, bool vertical)
 		{
 			int width = vertical ? 1 : EdgeLine.kLength;
 
@@ -1460,7 +1465,7 @@ namespace Trellis
 			return texture;
 		}
 
-		private static void drawThreeSlice(Rect rect, Texture2D texture, bool vertical, float capLength, float capFraction)
+		private static void drawSlices(Rect rect, Texture2D texture, bool vertical, float capLength, float capFraction)
 		{
 			float x0 = RectMath.x(rect);
 
@@ -1489,11 +1494,11 @@ namespace Trellis
 
 		private static void drawSlice(Rect rect, Texture2D texture, Rect uv)
 		{
-			Rect snapped = Gui.snapRect(rect);
+			Rect snapped = Gui.snap(rect);
 			if (!(RectMath.w(snapped) > 0f && RectMath.h(snapped) > 0f))
 				return;
 
-			Gui.drawTextureUv(snapped, texture, uv);
+			Gui.drawUv(snapped, texture, uv);
 		}
 
 		private static float[] bakeCoverage(float degrees)

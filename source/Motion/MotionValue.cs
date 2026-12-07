@@ -16,7 +16,6 @@
 		private bool m_endStop;
 
 		internal float goal => m_goal;
-		internal float velocity => m_velocity;
 		internal bool atRest => m_phase == MotionPhase.Rest;
 
 		internal static MotionValue at(float value)
@@ -169,7 +168,8 @@
 			MotionMath.springStep(ref m_position, ref m_velocity, m_goal, m_omega, m_damping, h);
 
 			float after = m_position - m_goal;
-			if (m_endStop && before * after <= 0f && before != 0f)
+			bool crossed = m_endStop && before * after <= 0f && before != 0f;
+			if (crossed)
 			{
 				land();
 				return true;

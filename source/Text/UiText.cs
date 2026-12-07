@@ -4,30 +4,12 @@ using UnityEngine;
 
 namespace Trellis
 {
-	// measuring, drawing and formatting text, with every result cached per theme layout
+	// measuring and drawing and formatting text with every result cached per theme layout
 	internal static class UiText
 	{
-		private const string kEllipsisSuffix = "...";
-
-		private static readonly EvictingCache<(GUIStyle style, string text, float width, float height), LabelFit> kFitCache = new EvictingCache<(GUIStyle style, string text, float width, float height), LabelFit>(Limits.kMeasureMax);
-		private static readonly EvictingCache<(GUIStyle style, string text, float width), float> kHeightCache = new EvictingCache<(GUIStyle style, string text, float width), float>(Limits.kMeasureMax);
-		private static readonly EvictingCache<(GUIStyle style, string text), (float width, float height)> kNaturalSizes = new EvictingCache<(GUIStyle style, string text), (float width, float height)>(Limits.kMeasureMax);
-		private static readonly EvictingCache<(GUIStyle style, string text, float width, int fontSize, bool keepMarkup), string> kEllipsisCache = new EvictingCache<(GUIStyle style, string text, float width, int fontSize, bool keepMarkup), string>(Limits.kMeasureMax);
-		private static readonly Dictionary<GUIStyle, StyleMetrics> kStyleMetrics = new Dictionary<GUIStyle, StyleMetrics>();
-		private static readonly Dictionary<GUIStyle, GUIStyle> kWrapStyles = new Dictionary<GUIStyle, GUIStyle>();
-		private static readonly Dictionary<string, string> kBoldMarkups = new Dictionary<string, string>();
-		private static readonly Dictionary<string, string> kSmallMarkups = new Dictionary<string, string>();
-		private static readonly Dictionary<string, string> kSubgroupMarkups = new Dictionary<string, string>();
-		private static readonly EvictingCache<(string text, string hex), string> kToneMarkups = new EvictingCache<(string text, string hex), string>(Limits.kMarkupMax);
-		private static readonly EvictingCache<string, string> kDisplayNames = new EvictingCache<string, string>(Limits.kMarkupMax);
-
-		private static int m_fitVersion = -1;
-		private static int m_heightVersion = -1;
-		private static int m_wrapVersion = -1;
-
 		private static class Limits
 		{
-			internal const int kMinFitSize = 9;
+			internal const int kMinFit = 9;
 			internal const int kMarkupMax = 1 << 9;
 			internal const int kMeasureMax = 1 << 12;
 			internal const float kMeasureStep = 4f;
@@ -59,14 +41,32 @@ namespace Trellis
 			internal readonly float m_clipPadding;
 			internal readonly bool m_wordWrap;
 
-			internal StyleMetrics(int fontSize, float paddingWidth, float clipPaddingHeight, bool wordWrap)
+			internal StyleMetrics(int fontSize, float paddingWidth, float clipPadding, bool wordWrap)
 			{
 				m_fontSize = fontSize;
 				m_paddingWidth = paddingWidth;
-				m_clipPadding = clipPaddingHeight;
+				m_clipPadding = clipPadding;
 				m_wordWrap = wordWrap;
 			}
 		}
+
+		private const string kEllipsisSuffix = "...";
+
+		private static readonly EvictingCache<(GUIStyle style, string text, float width, float height), LabelFit> kFitCache = new EvictingCache<(GUIStyle style, string text, float width, float height), LabelFit>(Limits.kMeasureMax);
+		private static readonly EvictingCache<(GUIStyle style, string text, float width), float> kHeightCache = new EvictingCache<(GUIStyle style, string text, float width), float>(Limits.kMeasureMax);
+		private static readonly EvictingCache<(GUIStyle style, string text), (float width, float height)> kNaturalSizes = new EvictingCache<(GUIStyle style, string text), (float width, float height)>(Limits.kMeasureMax);
+		private static readonly EvictingCache<(GUIStyle style, string text, float width, int fontSize, bool keepMarkup), string> kEllipsisCache = new EvictingCache<(GUIStyle style, string text, float width, int fontSize, bool keepMarkup), string>(Limits.kMeasureMax);
+		private static readonly Dictionary<GUIStyle, StyleMetrics> kStyleMetrics = new Dictionary<GUIStyle, StyleMetrics>();
+		private static readonly Dictionary<GUIStyle, GUIStyle> kWrapStyles = new Dictionary<GUIStyle, GUIStyle>();
+		private static readonly Dictionary<string, string> kBoldMarkups = new Dictionary<string, string>();
+		private static readonly Dictionary<string, string> kSmallMarkups = new Dictionary<string, string>();
+		private static readonly Dictionary<string, string> kSubgroupMarkups = new Dictionary<string, string>();
+		private static readonly EvictingCache<(string text, string hex), string> kToneMarkups = new EvictingCache<(string text, string hex), string>(Limits.kMarkupMax);
+		private static readonly EvictingCache<string, string> kDisplayNames = new EvictingCache<string, string>(Limits.kMarkupMax);
+
+		private static int m_fitVersion = -1;
+		private static int m_heightVersion = -1;
+		private static int m_wrapVersion = -1;
 
 		internal static float measuredWidth(GUIStyle style, string text)
 		{
@@ -88,7 +88,7 @@ namespace Trellis
 			float snapped = UiText.snapWidth(width);
 
 			(GUIStyle, string, float) cacheKey = (style, key, snapped);
-			if (UiText.kHeightCache.tryGetValue(cacheKey, out float cached))
+			if (UiText.kHeightCache.tryFind(cacheKey, out float cached))
 				return Gui.ceilPixel(cached);
 
 			float height = style.CalcHeight(content, snapped);
@@ -103,7 +103,7 @@ namespace Trellis
 			if (RectMath.w(rect) <= 0f || string.IsNullOrEmpty(text))
 				return;
 
-			LabelFit fit = UiText.fitLabel(style, text, RectMath.w(rect), RectMath.h(rect));
+			LabelFit fit = UiText.fit(style, text, RectMath.w(rect), RectMath.h(rect));
 
 			StyleMetrics metrics = UiText.metrics(style);
 
@@ -170,7 +170,8 @@ namespace Trellis
 		{
 			UiText.expireCaches();
 
-			if (string.IsNullOrEmpty(text) || width <= 0f || UiText.naturalWidth(style, text) <= width)
+			bool fits = string.IsNullOrEmpty(text) || width <= 0f || UiText.naturalWidth(style, text) <= width;
+			if (fits)
 				return text;
 
 			return UiText.ellipsize(style, text, width, UiText.fontSize(style), keepMarkup);
@@ -203,7 +204,7 @@ namespace Trellis
 			Gui.label(RectMath.create(x, y, width, height), text, style);
 		}
 
-		internal static void keyValueRow(Rect rect, string label, string value, float labelRatio, float valueGap, GUIStyle labelStyle, GUIStyle valueStyle)
+		internal static void pair(Rect rect, string label, string value, float labelRatio, float valueGap, GUIStyle labelStyle, GUIStyle valueStyle)
 		{
 			if (!Gui.repainting)
 				return;
@@ -227,7 +228,7 @@ namespace Trellis
 		internal static string tinted(string text, Color color)
 		{
 			(string, string) key = (text, ColorHex.of(color));
-			if (UiText.kToneMarkups.tryGetValue(key, out string cached))
+			if (UiText.kToneMarkups.tryFind(key, out string cached))
 				return cached;
 
 			string markup = RichText.wrapColor(text, color);
@@ -238,7 +239,7 @@ namespace Trellis
 		internal static string displayName(string raw)
 		{
 			string key = raw ?? string.Empty;
-			if (UiText.kDisplayNames.tryGetValue(key, out string cached))
+			if (UiText.kDisplayNames.tryFind(key, out string cached))
 				return cached;
 
 			string sanitized = RichText.displayName(key);
@@ -251,6 +252,20 @@ namespace Trellis
 		internal static string multiplier(float value) => Widgets.multiplierText(value);
 		internal static string count(int value, string unit) => Widgets.countText(value, unit);
 		internal static string integer(int value) => Widgets.intDisplay(value);
+
+		// callers keep their own cache so one markup shape never evicts another
+		internal static string cachedMarkup(Dictionary<string, string> cache, string text, string open, string close, bool upper)
+		{
+			if (cache.TryGetValue(text, out string markup))
+				return markup;
+
+			if (cache.Count >= Limits.kMarkupMax)
+				cache.Clear();
+
+			markup = $"{open}{(upper ? text.ToUpperInvariant() : text)}{close}";
+			cache[text] = markup;
+			return markup;
+		}
 
 		private static float snapWidth(float width) => LayoutMath.snapDown(width, Limits.kMeasureStep);
 
@@ -288,7 +303,7 @@ namespace Trellis
 		private static (float width, float height) naturalSize(GUIStyle style, string text)
 		{
 			(GUIStyle, string) key = (style, text);
-			if (UiText.kNaturalSizes.tryGetValue(key, out (float, float) cached))
+			if (UiText.kNaturalSizes.tryFind(key, out (float, float) cached))
 				return cached;
 
 			Theme.kScratchContent.text = text;
@@ -300,7 +315,7 @@ namespace Trellis
 			return measured;
 		}
 
-		private static LabelFit fitLabel(GUIStyle style, string text, float width, float height)
+		private static LabelFit fit(GUIStyle style, string text, float width, float height)
 		{
 			UiText.expireCaches();
 
@@ -319,7 +334,7 @@ namespace Trellis
 			float snappedH = FastMath.floor(boxH);
 
 			(GUIStyle, string, float, float) key = (style, text, snappedW, snappedH);
-			if (UiText.kFitCache.tryGetValue(key, out LabelFit cached))
+			if (UiText.kFitCache.tryFind(key, out LabelFit cached))
 				return cached;
 
 			Theme.kScratchContent.text = text;
@@ -328,7 +343,7 @@ namespace Trellis
 
 			float heightScale = snappedH / FastMath.max(1f, naturalH);
 
-			int estimate = FastMath.clamp(FastMath.floorToInt(metrics.m_fontSize * FastMath.min(widthScale, heightScale)), Limits.kMinFitSize, metrics.m_fontSize);
+			int estimate = FastMath.clamp(FastMath.floorInt(metrics.m_fontSize * FastMath.min(widthScale, heightScale)), Limits.kMinFit, metrics.m_fontSize);
 
 			LabelFit fit = UiText.largestFit(style, metrics, estimate, snappedW, snappedH);
 
@@ -344,7 +359,7 @@ namespace Trellis
 
 			int best = -1;
 
-			int low = Limits.kMinFitSize;
+			int low = Limits.kMinFit;
 			while (low <= high)
 			{
 				int mid = (low + high) >> 1;
@@ -363,13 +378,13 @@ namespace Trellis
 			if (best >= 0)
 				return new LabelFit(best, FitMode.Single);
 
-			style.fontSize = Limits.kMinFitSize;
+			style.fontSize = Limits.kMinFit;
 			style.wordWrap = true;
 
 			float wrappedH = style.CalcHeight(Theme.kScratchContent, width);
 
 			style.wordWrap = metrics.m_wordWrap;
-			return new LabelFit(Limits.kMinFitSize, wrappedH <= height ? FitMode.Wrapped : FitMode.Truncated);
+			return new LabelFit(Limits.kMinFit, wrappedH <= height ? FitMode.Wrapped : FitMode.Truncated);
 		}
 
 		private static void showTruncated(Rect rect, string text)
@@ -377,10 +392,10 @@ namespace Trellis
 			if (!(MenuHost.m_visible && !MenuHost.tooltipPending && RectMath.contains(rect, MenuHost.scrollMouse)))
 				return;
 
-			MenuHost.showTooltip(RichText.visibleText(text));
+			MenuHost.showTooltip(RichText.visible(text));
 		}
 
-		private static float measureCurrent(GUIStyle style, string text)
+		private static float measure(GUIStyle style, string text)
 		{
 			Theme.kScratchContent.text = text;
 			return style.CalcSize(Theme.kScratchContent).x;
@@ -394,9 +409,9 @@ namespace Trellis
 			float snapped = UiText.snapWidth(width);
 
 			(GUIStyle, string, float, int, bool) key = (style, text, snapped, fontSize, keepMarkup);
-			if (UiText.kEllipsisCache.tryGetValue(key, out string cached))
+			if (UiText.kEllipsisCache.tryFind(key, out string cached))
 				return cached;
-			if (UiText.measureCurrent(style, text) <= snapped)
+			if (UiText.measure(style, text) <= snapped)
 				return text;
 
 			string result = keepMarkup ? UiText.cutRich(style, text, snapped) : UiText.cutPlain(style, text, snapped);
@@ -406,7 +421,7 @@ namespace Trellis
 
 		private static string cutPlain(GUIStyle style, string text, float width)
 		{
-			string plain = RichText.visibleText(text);
+			string plain = RichText.visible(text);
 
 			int keep = UiText.longestFitting(style, width, plain.Length, (int length) => plain[..length]);
 			return keep <= 0 ? UiText.kEllipsisSuffix : $"{plain[..keep]}{UiText.kEllipsisSuffix}";
@@ -430,7 +445,7 @@ namespace Trellis
 			while (low <= high)
 			{
 				int mid = (low + high) >> 1;
-				if (UiText.measureCurrent(style, $"{build(mid)}{UiText.kEllipsisSuffix}") <= width)
+				if (UiText.measure(style, $"{build(mid)}{UiText.kEllipsisSuffix}") <= width)
 				{
 					best = mid;
 
@@ -440,20 +455,6 @@ namespace Trellis
 					high = mid - 1;
 			}
 			return best;
-		}
-
-		// callers keep their own cache so one markup shape never evicts another
-		internal static string cachedMarkup(Dictionary<string, string> cache, string text, string open, string close, bool upper)
-		{
-			if (cache.TryGetValue(text, out string markup))
-				return markup;
-
-			if (cache.Count >= Limits.kMarkupMax)
-				cache.Clear();
-
-			markup = $"{open}{(upper ? text.ToUpperInvariant() : text)}{close}";
-			cache[text] = markup;
-			return markup;
 		}
 
 		// the rainbow resolved colour would mint a new widget identity every frame

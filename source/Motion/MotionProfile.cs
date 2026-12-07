@@ -47,7 +47,7 @@
 			return new MotionProfile(omega, MotionTokens.kLight.m_damping, MotionMath.ventAcceleration(1f, seconds), MotionTokens.kSolver.m_restLight, false, !(animate && AnimationConfig.Enabled));
 		}
 
-		internal static float releaseSeconds(float extentPx) => MotionMath.ventSeconds(FastMath.max(extentPx, MotionTokens.kLightLoad.m_extentPx), MotionTokens.kLightVentAcceleration * MotionProfile.speed * MotionProfile.speed);
+		internal static float releaseSeconds(float extentPx) => MotionMath.ventSeconds(FastMath.max(extentPx, MotionTokens.kLightLoad.m_extentPx), MotionTokens.kLightVent * MotionProfile.speed * MotionProfile.speed);
 
 		private static MotionProfile cable(float omega, float unitPx, bool endStop, bool animate)
 		{
@@ -58,12 +58,12 @@
 		private static MotionProfile lightOver(float spanPx, bool animate)
 		{
 			bool instant = !(animate && AnimationConfig.Enabled);
-			return new MotionProfile(MotionTokens.kAnchorOmega * MotionProfile.speed, MotionTokens.kLight.m_damping, MotionTokens.kLightVentAcceleration * MotionProfile.speed * MotionProfile.speed / spanPx, MotionTokens.kSolver.m_restLight, false, instant);
+			return new MotionProfile(MotionTokens.kAnchorOmega * MotionProfile.speed, MotionTokens.kLight.m_damping, MotionTokens.kLightVent * MotionProfile.speed * MotionProfile.speed / spanPx, MotionTokens.kSolver.m_restLight, false, instant);
 		}
 
 		// reveals span the whole content width so the square root mass law left them hanging
 		private static float landOmega(float extentPx) => MotionMath.settleOmega(MotionMath.frameSeconds(MotionTokens.kAnchorLoad.m_settleSeconds, MotionTokens.kAnchorLoad.m_extentPx, extentPx), MotionTokens.kCable.m_damping);
 
-		private static float ventAcceleration(float unitPx) => MotionTokens.kVentAcceleration * MotionProfile.speed * MotionProfile.speed / unitPx;
+		private static float ventAcceleration(float unitPx) => MotionTokens.kAnchorVent * MotionProfile.speed * MotionProfile.speed / unitPx;
 	}
 }

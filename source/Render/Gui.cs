@@ -7,35 +7,6 @@ namespace Trellis
 {
 	internal static class Gui
 	{
-		internal const float kDesignWidth = 1920f;
-
-		private static readonly EvictingCache<string, GUIContent> kContentCache = new EvictingCache<string, GUIContent>(ContentCache.kMax);
-		private static readonly EvictingCache<string, GUIContent> kPlainContents = new EvictingCache<string, GUIContent>(ContentCache.kMax);
-
-		private static GUIContent m_emptyContent;
-		private static Texture2D m_whiteTexture;
-		private static Il2CppStructArray<Vector3> m_worldCorners;
-		private static Color m_colorShadow = ColorMath.kWhite;
-		private static bool m_enabledShadow = true;
-		private static Matrix4x4 m_matrixShadow = VectorMath.kIdentityMatrix;
-		private static float m_matrixScale = 1f;
-		private static bool m_repainting;
-		private static int m_passToken;
-		private static int m_frameCount;
-		private static float m_unscaledTime;
-		private static float m_unscaledDelta;
-		private static float m_screenWidth;
-		private static float m_screenHeight;
-		private static int m_layoutFrame = -1;
-		private static int m_dragFrame = -1;
-		private static bool m_passRedundant;
-		private static float m_clipX;
-		private static float m_clipY;
-		private static readonly List<Vector2> kClipOrigins = new List<Vector2>();
-
-		[Config]
-		internal static float DpiScale = 1f;
-
 		private static class ContentCache
 		{
 			internal const int kMax = 1 << 10;
@@ -58,6 +29,34 @@ namespace Trellis
 			internal const int kTopLeft = 1;
 			internal const int kTopRight = 2;
 		}
+
+		internal const float kDesignWidth = 1920f;
+
+		private static readonly EvictingCache<string, GUIContent> kContentCache = new EvictingCache<string, GUIContent>(ContentCache.kMax);
+		private static readonly EvictingCache<string, GUIContent> kPlainContents = new EvictingCache<string, GUIContent>(ContentCache.kMax);
+		private static readonly List<Vector2> kClipOrigins = new List<Vector2>();
+		private static GUIContent m_emptyContent;
+		private static Texture2D m_whiteTexture;
+		private static Il2CppStructArray<Vector3> m_worldCorners;
+		private static Color m_colorShadow = ColorMath.kWhite;
+		private static bool m_enabledShadow = true;
+		private static Matrix4x4 m_matrixShadow = VectorMath.kIdentityMatrix;
+		private static float m_matrixScale = 1f;
+		private static bool m_repainting;
+		private static int m_passToken;
+		private static int m_frameCount;
+		private static float m_unscaledTime;
+		private static float m_unscaledDelta;
+		private static float m_screenWidth;
+		private static float m_screenHeight;
+		private static int m_layoutFrame = -1;
+		private static int m_dragFrame = -1;
+		private static bool m_passRedundant;
+		private static float m_clipX;
+		private static float m_clipY;
+
+		[Config]
+		internal static float DpiScale = 1f;
 
 		internal static bool repainting => Gui.m_repainting;
 		// unity runs one OnGUI pass per queued input event plus a Layout each
@@ -116,6 +115,8 @@ namespace Trellis
 		internal static float screenHeight => Gui.m_screenHeight;
 		// a design unit offset lands between device pixels and smears the glyph
 		private static float offsetStep => Gui.snapThickness(TextOffset.kPx);
+		private static float phaseX => Gui.m_clipX + Gui.m_matrixShadow.m03 / Gui.m_matrixScale;
+		private static float phaseY => Gui.m_clipY + Gui.m_matrixShadow.m13 / Gui.m_matrixScale;
 
 		internal static void beginPass(EventType eventType)
 		{
@@ -141,7 +142,7 @@ namespace Trellis
 			GraphicsInfo.sampleGui();
 		}
 
-		internal static void setTextColor(GUIStyle style, Color color) => style.normal.textColor = GraphicsInfo.shaderColor(color);
+		internal static void setColor(GUIStyle style, Color color) => style.normal.textColor = GraphicsInfo.shaderColor(color);
 		// the setter short circuits on an unchanged shadow so a native GUI.color write desyncs them forever
 		internal static void reapplyColor() => GUI.color = GraphicsInfo.shaderColor(Gui.m_colorShadow);
 
@@ -152,7 +153,7 @@ namespace Trellis
 			Gui.m_matrixScale = Gui.m_matrixShadow.m00;
 		}
 
-		internal static Rect snapRect(Rect rect)
+		internal static Rect snap(Rect rect)
 		{
 			float scale = Gui.m_matrixScale;
 			if (scale <= 0f)
@@ -169,7 +170,7 @@ namespace Trellis
 		}
 
 		internal static float snapThickness(float size) => PixelGrid.snapSize(size, Gui.m_matrixScale);
-		internal static float snapValue(float coordinate) => PixelGrid.snap(coordinate, Gui.m_matrixScale);
+		internal static float snap(float coordinate) => PixelGrid.snap(coordinate, Gui.m_matrixScale);
 		internal static float ceilPixel(float value) => PixelGrid.ceil(value, Gui.m_matrixScale);
 
 		internal static Rect snapStroke(Rect rect)
@@ -206,13 +207,13 @@ namespace Trellis
 		// snapping the stroke alone drifts it a pixel off the edge
 		internal static Rect topEdge(Rect rect, float thickness)
 		{
-			Rect snapped = Gui.snapRect(rect);
+			Rect snapped = Gui.snap(rect);
 			return RectMath.create(RectMath.x(snapped), RectMath.y(snapped), RectMath.w(snapped), Gui.edgeThickness(RectMath.h(snapped), thickness));
 		}
 
 		internal static Rect bottomEdge(Rect rect, float thickness)
 		{
-			Rect snapped = Gui.snapRect(rect);
+			Rect snapped = Gui.snap(rect);
 
 			float edge = Gui.edgeThickness(RectMath.h(snapped), thickness);
 			return RectMath.create(RectMath.x(snapped), RectMath.yMax(snapped) - edge, RectMath.w(snapped), edge);
@@ -220,7 +221,7 @@ namespace Trellis
 
 		internal static Rect leftEdge(Rect rect, float thickness)
 		{
-			Rect snapped = Gui.snapRect(rect);
+			Rect snapped = Gui.snap(rect);
 			return RectMath.create(RectMath.x(snapped), RectMath.y(snapped), Gui.edgeThickness(RectMath.w(snapped), thickness), RectMath.h(snapped));
 		}
 
@@ -257,14 +258,14 @@ namespace Trellis
 
 		// unity own bar is an 8px strip with no hit padding so both bars stay hidden
 		// unity rounds the content offset half to even before it pushes the clip
-		internal static Vector2 beginScrollView(Rect viewRect, Vector2 scrollPosition, Rect virtualRect)
+		internal static Vector2 beginScroll(Rect viewRect, Vector2 scrollPosition, Rect virtualRect)
 		{
 			Vector2 applied = GUI.BeginScrollView(viewRect, scrollPosition, virtualRect, GUIStyle.none, GUIStyle.none);
 			Gui.pushOrigin(RectMath.x(viewRect) + MathF.Round(-applied.x - RectMath.x(virtualRect)), RectMath.y(viewRect) + MathF.Round(-applied.y - RectMath.y(virtualRect)));
 			return applied;
 		}
 
-		internal static void endScrollView()
+		internal static void endScroll()
 		{
 			GUI.EndScrollView();
 			Gui.popOrigin();
@@ -286,12 +287,12 @@ namespace Trellis
 			return RectMath.create(x, y, width, height);
 		}
 
-		internal static void drawTextureSnapped(Rect rect, Texture texture)
+		internal static void drawSnapped(Rect rect, Texture texture)
 		{
 			if (!Gui.m_repainting)
 				return;
 
-			GUI.DrawTexture(Gui.snapRect(rect), texture);
+			GUI.DrawTexture(Gui.snap(rect), texture);
 		}
 
 		internal static void drawStroke(Rect rect, Texture texture)
@@ -327,7 +328,7 @@ namespace Trellis
 			Color prev = Gui.m_colorShadow;
 			Gui.color = ColorMath.modulate(color, prev);
 
-			GUI.DrawTexture(Gui.snapRect(rect), Gui.whiteTexture);
+			GUI.DrawTexture(Gui.snap(rect), Gui.whiteTexture);
 
 			Gui.color = prev;
 		}
@@ -336,7 +337,7 @@ namespace Trellis
 		{
 			if (string.IsNullOrEmpty(text))
 				return Gui.m_emptyContent ??= new GUIContent(string.Empty);
-			if (Gui.kContentCache.tryGetValue(text, out GUIContent cached))
+			if (Gui.kContentCache.tryFind(text, out GUIContent cached))
 				return cached;
 
 			GUIContent created = new GUIContent(text);
@@ -369,20 +370,20 @@ namespace Trellis
 		}
 
 		// blending a camera texture punches holes where meshes wrote low alpha
-		internal static void drawTextureOpaque(Rect rect, Texture texture)
+		internal static void drawOpaque(Rect rect, Texture texture)
 		{
-			if (!Gui.m_repainting || !Live.isUnityAlive(texture))
+			if (!Gui.m_repainting || !Live.alive(texture))
 				return;
 
 			GUI.DrawTexture(rect, texture, ScaleMode.StretchToFill, false);
 		}
 
 		// unity DrawTextureWithTexCoords crashes natively in this build so emulate it with a clip lol
-		internal static void drawTextureUv(Rect rect, Texture texture, Rect textureCoords)
+		internal static void drawUv(Rect rect, Texture texture, Rect textureCoords)
 		{
 			if (!Gui.m_repainting)
 				return;
-			if (!Live.isUnityAlive(texture))
+			if (!Live.alive(texture))
 				return;
 			if (RectMath.w(textureCoords) <= 0f || RectMath.h(textureCoords) <= 0f)
 				return;
@@ -410,9 +411,9 @@ namespace Trellis
 			}
 		}
 
-		internal static void drawRoundedTexture(Rect rect, Color color, Vector4 borderWidths, Vector4 borderRadii) => Gui.drawRoundedTexture(rect, Gui.whiteTexture, ScaleMode.StretchToFill, color, borderWidths, borderRadii);
+		internal static void drawRounded(Rect rect, Color color, Vector4 borderWidths, Vector4 borderRadii) => Gui.drawRounded(rect, Gui.whiteTexture, ScaleMode.StretchToFill, color, borderWidths, borderRadii);
 
-		internal static void drawRoundedTexture(Rect rect, Texture texture, ScaleMode scaleMode, Color color, Vector4 borderWidths, Vector4 borderRadii)
+		internal static void drawRounded(Rect rect, Texture texture, ScaleMode scaleMode, Color color, Vector4 borderWidths, Vector4 borderRadii)
 		{
 			if (!Gui.m_repainting)
 				return;
@@ -440,15 +441,15 @@ namespace Trellis
 
 		internal static Matrix4x4 beginBase(float extraFactor = 1f) => Gui.beginBase(out float scale, extraFactor);
 
-		internal static Matrix4x4 beginScaledAt(float scale, float pivotX, float pivotY)
+		internal static Matrix4x4 beginScaled(float scale, float pivotX, float pivotY)
 		{
 			Matrix4x4 prev = Gui.matrix;
 			Gui.matrix = LayoutMath.scaleAt(prev, scale, pivotX, pivotY);
 			return prev;
 		}
 
-		internal static void restoreGui(Matrix4x4 prevMatrix) => Gui.matrix = prevMatrix;
-		internal static bool tryBaseRect(RectTransform rectTransform, out Rect rect) => Gui.tryDesignRect(rectTransform, Gui.baseScale(), out rect);
+		internal static void restore(Matrix4x4 prevMatrix) => Gui.matrix = prevMatrix;
+		internal static bool tryBase(RectTransform rectTransform, out Rect rect) => Gui.tryDesign(rectTransform, Gui.baseScale(), out rect);
 
 		internal static Rect shadowRect(Rect rect, int depth = 1)
 		{
@@ -481,7 +482,7 @@ namespace Trellis
 
 			Rect shadow = Gui.shadowRect(rect, depth);
 			Font font = style.font;
-			if (!Live.isUnityAlive(font))
+			if (!Live.alive(font))
 			{
 				GUI.Label(shadow, content, style);
 				return;
@@ -535,9 +536,6 @@ namespace Trellis
 
 		private static float edgeThickness(float span, float thickness) => FastMath.min(Gui.snapThickness(thickness), FastMath.max(0f, span));
 
-		private static float phaseX => Gui.m_clipX + Gui.m_matrixShadow.m03 / Gui.m_matrixScale;
-		private static float phaseY => Gui.m_clipY + Gui.m_matrixShadow.m13 / Gui.m_matrixScale;
-
 		private static void pushOrigin(float x, float y)
 		{
 			Gui.kClipOrigins.Add(VectorMath.v2(Gui.m_clipX, Gui.m_clipY));
@@ -575,7 +573,7 @@ namespace Trellis
 		{
 			if (string.IsNullOrEmpty(text))
 				return Gui.content(text);
-			if (Gui.kPlainContents.tryGetValue(text, out GUIContent cached))
+			if (Gui.kPlainContents.tryFind(text, out GUIContent cached))
 				return cached;
 
 			GUIContent plain = Gui.content(RichText.stripColors(text));
@@ -591,11 +589,11 @@ namespace Trellis
 			return prev;
 		}
 
-		private static bool tryDesignRect(RectTransform rectTransform, float scale, out Rect rect)
+		private static bool tryDesign(RectTransform rectTransform, float scale, out Rect rect)
 		{
 			rect = default;
 
-			if (!Live.isUnityAlive(rectTransform))
+			if (!Live.alive(rectTransform))
 				return false;
 			if (scale <= 0f)
 				return false;

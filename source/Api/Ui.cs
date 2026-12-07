@@ -8,13 +8,6 @@ namespace Trellis
 	// a block is a plain method and each widget moves the cursor down on its own
 	internal static partial class Ui
 	{
-		private static readonly Dictionary<Action, int> kPageKeys = new Dictionary<Action, int>();
-		private static readonly Dictionary<int, string> kLineKeys = new Dictionary<int, string>();
-		private static readonly List<Cursor> kCursors = new List<Cursor>();
-
-		private static float m_y;
-		private static float m_w;
-
 		internal readonly struct Reveal : IDisposable
 		{
 			private readonly MenuAnimation.SectionScope m_scope;
@@ -26,8 +19,6 @@ namespace Trellis
 				m_disclosure = disclosure;
 			}
 
-			public static implicit operator bool(Reveal reveal) => reveal.m_scope.m_render;
-
 			public void Dispose()
 			{
 				if (m_disclosure)
@@ -35,6 +26,8 @@ namespace Trellis
 				else
 					MenuAnimation.endSection(ref Ui.m_y, m_scope);
 			}
+
+			public static implicit operator bool(Reveal reveal) => reveal.m_scope.m_render;
 		}
 
 		internal readonly struct Disabled : IDisposable
@@ -44,9 +37,9 @@ namespace Trellis
 
 		internal readonly struct Row : IDisposable
 		{
-			private readonly MenuRowFlow.RowScope m_scope;
+			private readonly RowFlow.Scope m_scope;
 
-			internal Row(MenuRowFlow.RowScope scope, Rect rect)
+			internal Row(RowFlow.Scope scope, Rect rect)
 			{
 				m_scope = scope;
 				this.rect = rect;
@@ -56,7 +49,7 @@ namespace Trellis
 
 			public void Dispose()
 			{
-				MenuRowFlow.RowScope scope = m_scope;
+				RowFlow.Scope scope = m_scope;
 				Widgets.endRow(ref Ui.m_y, ref scope);
 			}
 		}
@@ -64,13 +57,13 @@ namespace Trellis
 		// brackets a run of custom drawing so the row still animates in and out
 		internal readonly struct Group : IDisposable
 		{
-			private readonly MenuRowFlow.RowScope m_scope;
+			private readonly RowFlow.Scope m_scope;
 
-			internal Group(MenuRowFlow.RowScope scope) => m_scope = scope;
+			internal Group(RowFlow.Scope scope) => m_scope = scope;
 
 			public void Dispose()
 			{
-				MenuRowFlow.RowScope scope = m_scope;
+				RowFlow.Scope scope = m_scope;
 				Widgets.endRow(ref Ui.m_y, ref scope);
 			}
 		}
@@ -99,6 +92,13 @@ namespace Trellis
 			}
 		}
 
+		private static readonly Dictionary<Action, int> kPageKeys = new Dictionary<Action, int>();
+		private static readonly Dictionary<int, string> kLineKeys = new Dictionary<int, string>();
+		private static readonly List<Cursor> kCursors = new List<Cursor>();
+
+		private static float m_y;
+		private static float m_w;
+
 		// the cursor for widgets that have no short form here
 		internal static ref float y => ref Ui.m_y;
 		internal static float width => Ui.m_w;
@@ -114,10 +114,10 @@ namespace Trellis
 			return new Page(keys);
 		}
 
-		// draws a stack of rows outside a block, at the caller's own cursor
+		// draws a stack of rows outside a block at the caller's own cursor
 		internal static void push(float y, float w) => Ui.push(y, w, MenuHost.m_blockOffset);
 
-		// an absolute origin, for an overlay that owns its own screen position
+		// an absolute origin for an overlay that owns its own screen position
 		internal static void push(float x, float y, float w) => Ui.push(y, w, VectorMath.v2(x, 0f));
 
 		internal static float pop()
@@ -164,7 +164,7 @@ namespace Trellis
 
 		internal static Row row(float height)
 		{
-			MenuRowFlow.RowScope scope = Widgets.beginRow(ref Ui.m_y, Widgets.RowPrefix.kCustom, null);
+			RowFlow.Scope scope = Widgets.beginRow(ref Ui.m_y, Widgets.RowPrefix.kCustom, null);
 			Rect rect = RectMath.create(MenuHost.m_blockOffset.x, MenuHost.m_blockOffset.y + Ui.m_y, Ui.m_w, height);
 			Ui.m_y += height + Widgets.kFieldGap;
 			return new Row(scope, rect);
@@ -192,7 +192,7 @@ namespace Trellis
 			if (Ui.kPageKeys.TryGetValue(draw, out int key))
 				return key;
 
-			key = MenuHost.addPageBlock((ref float y, float w) => Ui.run(draw, ref y, w));
+			key = MenuHost.addBlock((ref float y, float w) => Ui.run(draw, ref y, w));
 			Ui.kPageKeys[draw] = key;
 			return key;
 		}

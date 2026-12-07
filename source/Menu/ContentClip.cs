@@ -5,14 +5,14 @@ namespace Trellis
 {
 	internal static class ContentClip
 	{
-		private static readonly List<Frame> kStack = new List<Frame>();
-
 		private struct Frame
 		{
 			internal Vector2 m_blockOffset;
 			internal Vector2 m_scrollMouse;
 			internal bool m_enabled;
 		}
+
+		private static readonly List<Frame> kStack = new List<Frame>();
 
 		// hit rects dont line up mid reveal so drop input
 		internal static void push(float y, float revealH)

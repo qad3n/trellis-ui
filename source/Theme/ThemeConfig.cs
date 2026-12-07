@@ -4,9 +4,51 @@ namespace Trellis
 {
 	internal static class ThemeConfig
 	{
+		internal static class Limits
+		{
+			internal static class BorderStrength
+			{
+				internal const float kMin = 0f;
+				internal const float kMax = 1.5f;
+			}
+
+			internal static class BorderWidth
+			{
+				internal const float kMin = 0.5f;
+				internal const float kMax = 3f;
+			}
+
+			internal static class TextBrightness
+			{
+				internal const float kMin = 0.8f;
+				internal const float kMax = 1.15f;
+			}
+
+			internal static class MenuOpacity
+			{
+				internal const float kMin = 0.3f;
+				internal const float kMax = 1f;
+			}
+
+			internal const float kMinTint = 0f;
+			internal const float kMaxTint = 0.12f;
+			internal const float kMinContrast = 0f;
+			internal const float kMaxContrast = 1.8f;
+			internal const float kMinBrightness = 0.7f;
+			internal const float kMaxBrightness = 1.35f;
+			internal const float kMinAccent = 0.3f;
+			internal const float kMaxAccent = 1.5f;
+			internal const float kMinRadius = 0f;
+			internal const float kMaxRadius = 8f;
+			internal const float kMinDim = 0f;
+			internal const float kMaxDim = 0.85f;
+			internal const float kMinOpacity = 0.55f;
+			internal const float kMaxOpacity = 1f;
+		}
+
 		private const float kDefaultDim = 0.35f;
-		private const float kDefaultBlockOpacity = 0.92f;
-		private const float kDefaultPanelOpacity = 0.92f;
+		private const float kBlockOpacity = 0.92f;
+		private const float kPanelOpacity = 0.92f;
 		private const float kDefaultContrast = 0.85f;
 		private const string kDefaultTint = "00AAFF";
 		private const int kHashMix = 397;
@@ -39,7 +81,7 @@ namespace Trellis
 		public static bool TacticalHeaders;
 
 		[Config]
-		public static SurfaceTintSource TintSource = SurfaceTintSource.Accent;
+		public static TintMode TintSource = TintMode.Accent;
 
 		[Config]
 		public static Color TintColor = ColorHex.parse(ThemeConfig.kDefaultTint);
@@ -51,10 +93,10 @@ namespace Trellis
 		public static Color[] SlotColor = new Color[ThemeSlots.kCount];
 
 		[Config]
-		public static MenuWindowBgMode BackgroundMode = MenuWindowBgMode.Solid;
+		public static BackdropMode BackgroundMode = BackdropMode.Solid;
 
 		[Config]
-		public static MenuWindowBgFit BackgroundFit = MenuWindowBgFit.Cover;
+		public static BackdropFit BackgroundFit = BackdropFit.Cover;
 
 		[Config]
 		public static string BackgroundImage = string.Empty;
@@ -69,36 +111,10 @@ namespace Trellis
 		public static float MenuOpacity = 1f;
 
 		[Config]
-		public static float PanelOpacity = ThemeConfig.kDefaultPanelOpacity;
+		public static float PanelOpacity = ThemeConfig.kPanelOpacity;
 
 		[Config]
-		public static float BlockOpacity = ThemeConfig.kDefaultBlockOpacity;
-
-		internal static class Limits
-		{
-			internal const float kMinTint = 0f;
-			internal const float kMaxTint = 0.12f;
-			internal const float kMinContrast = 0f;
-			internal const float kMaxContrast = 1.8f;
-			internal const float kMinBrightness = 0.7f;
-			internal const float kMaxBrightness = 1.35f;
-			internal const float kMinBorderStrength = 0f;
-			internal const float kMaxBorderStrength = 1.5f;
-			internal const float kMinBorderWidth = 0.5f;
-			internal const float kMaxBorderWidth = 3f;
-			internal const float kMinAccent = 0.3f;
-			internal const float kMaxAccent = 1.5f;
-			internal const float kMinTextBrightness = 0.8f;
-			internal const float kMaxTextBrightness = 1.15f;
-			internal const float kMinRadius = 0f;
-			internal const float kMaxRadius = 8f;
-			internal const float kMinDim = 0f;
-			internal const float kMaxDim = 0.85f;
-			internal const float kMinOpacity = 0.55f;
-			internal const float kMaxOpacity = 1f;
-			internal const float kMinMenuOpacity = 0.3f;
-			internal const float kMaxMenuOpacity = 1f;
-		}
+		public static float BlockOpacity = ThemeConfig.kBlockOpacity;
 
 		internal static int bakeHash()
 		{

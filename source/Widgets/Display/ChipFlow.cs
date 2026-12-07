@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
-using static Trellis.MenuHost;
 
 namespace Trellis
 {
@@ -15,9 +14,9 @@ namespace Trellis
 		}
 
 		// returns the clicked chip index or -1
-		internal static int drawChipFlow(ref float y, float w, IReadOnlyList<string> labels, Color color, string tooltip = null)
+		internal static int drawChips(ref float y, float w, IReadOnlyList<string> labels, Color color, string tooltip = null)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kChips, null);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kChips, null);
 
 			float offsetX = MenuHost.m_blockOffset.x;
 
@@ -40,7 +39,7 @@ namespace Trellis
 				}
 
 				Rect chip = RectMath.create(offsetX + x, top + lineY, chipW, Badges.kHeight);
-				if (Widgets.drawRemovableChip(chip, labels[i], color, tooltip))
+				if (Widgets.drawChip(chip, labels[i], color, tooltip))
 					clicked = i;
 
 				x += chipW + Badges.kGap;
@@ -51,7 +50,7 @@ namespace Trellis
 			return clicked;
 		}
 
-		private static bool drawRemovableChip(Rect chip, string label, Color color, string tooltip)
+		private static bool drawChip(Rect chip, string label, Color color, string tooltip)
 		{
 			bool hovered = Widgets.hovering(chip);
 

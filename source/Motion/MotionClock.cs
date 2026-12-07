@@ -24,7 +24,7 @@
 			MotionClock.m_lastTime = now;
 
 			float stepSeconds = MotionTokens.kSolver.m_stepSeconds;
-			MotionClock.m_accumulator += FastMath.clamp(elapsed, 0f, MotionTokens.kSolver.m_maxCatchUp);
+			MotionClock.m_accumulator += FastMath.clamp(elapsed, 0f, MotionTokens.kSolver.m_maxCatchup);
 
 			int steps = (int)(MotionClock.m_accumulator / stepSeconds);
 			MotionClock.m_accumulator -= steps * stepSeconds;

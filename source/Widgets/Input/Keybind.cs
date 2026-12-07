@@ -1,36 +1,33 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
-using static Trellis.MenuHost;
 
 namespace Trellis
 {
 	internal static partial class Widgets
 	{
-		private const float kKeybindPadX = 12f;
-		private const float kKeybindMinW = 80f;
+		private static class KeybindCapture
+		{
+			internal const int kSalt = 0x4B0D;
+			internal const float kEpsilon = 0.001f;
+		}
+
+		private const float kKeybindPad = 12f;
+		private const float kKeybindMin = 80f;
 		private const string kKeybindCapturing = "<press a key>";
 		internal const string kKeybindTooltip = "Bind a key, mouse button or combo like Ctrl + I. Right click to clear.";
-		private const float kKeybindInlineGap = 10f;
-
-		// the host names every bind sharing a chord so both key caps warn wherever they are drawn
-		internal static Func<KeyChord, string> m_keyConflict;
+		private const float kKeybindGap = 10f;
 
 		// a chord label allocates every draw
 		private static readonly Dictionary<KeyChord, string> kChordNames = new Dictionary<KeyChord, string>();
 
 		// keys held so far in a capture which commits when the first of them is released
 		private static readonly KeyCode[] kCaptureKeys = new KeyCode[KeyChord.kMaxKeys];
-
+		// the host names every bind sharing a chord so both key caps warn wherever they are drawn
+		internal static Func<KeyChord, string> m_keyConflict;
 		private static string m_keybindId;
 		private static int m_captureCount;
 		private static string m_captureLabel = Widgets.kKeybindCapturing;
-
-		private static class KeybindCapture
-		{
-			internal const int kSalt = 0x4B0D;
-			internal const float kEpsilon = 0.001f;
-		}
 
 		// a key pressed to bind must not fire its current bind
 		internal static bool capturingKeybind => Widgets.m_keybindId != null;
@@ -38,7 +35,7 @@ namespace Trellis
 
 		internal static KeyChord drawKeybind(ref float y, float w, string label, KeyChord value, string tooltip = null, bool disabled = false)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kKeybind, label);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kKeybind, label);
 
 			float offsetX = MenuHost.m_blockOffset.x;
 
@@ -54,13 +51,13 @@ namespace Trellis
 
 			bool rowHovered = Widgets.hovering(rowRect);
 
-			Rect labelRect = Widgets.dropdownLabelRect(y, w, buttonW);
+			Rect labelRect = Widgets.labelRect(y, w, buttonW);
 			UiText.fittedLabel(labelRect, UiText.bold(label), Widgets.labelStyle(rowHovered), TextAnchor.MiddleLeft);
 
 			if (Gui.enabled)
 				MenuHost.hoverTooltip(rowRect, tooltip);
 
-			value = Widgets.keybindButton(Widgets.dropdownButtonRect(y, w, buttonW), id, label, value);
+			value = Widgets.keybindButton(Widgets.buttonRect(y, w, buttonW), id, label, value);
 
 			Widgets.endDisabled();
 
@@ -70,9 +67,9 @@ namespace Trellis
 		}
 
 		// the key stays editable while the feature is off so it can be bound ahead
-		internal static bool drawToggleKeybind(ref float y, float w, bool value, string label, ref KeyChord key, string tooltip = null, string keyTooltip = Widgets.kKeybindTooltip)
+		internal static bool toggleKey(ref float y, float w, bool value, string label, ref KeyChord key, string tooltip = null, string keyTooltip = Widgets.kKeybindTooltip)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kToggle, label);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kToggle, label);
 
 			float offsetX = MenuHost.m_blockOffset.x;
 
@@ -84,7 +81,7 @@ namespace Trellis
 
 			float preY = y;
 
-			value = Widgets.drawToggle(ref y, w, value, label, buttonW + Widgets.kKeybindInlineGap, tooltip);
+			value = Widgets.drawToggle(ref y, w, value, label, buttonW + Widgets.kKeybindGap, tooltip);
 
 			Rect buttonRect = RectMath.create(offsetX + w - buttonW, offsetY + preY, buttonW, MenuHost.kFieldH);
 			MenuHost.hoverTooltip(buttonRect, keyTooltip);
@@ -94,9 +91,9 @@ namespace Trellis
 			return value;
 		}
 
-		internal static bool drawButtonKeybind(ref float y, float w, in ActionButton button, ref KeyChord key, string keyTooltip = Widgets.kKeybindTooltip)
+		internal static bool buttonKey(ref float y, float w, in ActionButton button, ref KeyChord key, string keyTooltip = Widgets.kKeybindTooltip)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kButton, null);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kButton, null);
 
 			float offsetX = MenuHost.m_blockOffset.x;
 
@@ -106,7 +103,7 @@ namespace Trellis
 
 			float buttonW = Widgets.keybindWidth(id, key, w);
 
-			bool clicked = Widgets.drawActionButtonAt(RectMath.create(offsetX, offsetY + y, w - buttonW - Widgets.kKeybindInlineGap, ButtonLayout.kHeight), button);
+			bool clicked = Widgets.buttonAt(RectMath.create(offsetX, offsetY + y, w - buttonW - Widgets.kKeybindGap, ButtonLayout.kHeight), button);
 
 			Rect keyRect = RectMath.create(offsetX + w - buttonW, offsetY + y, buttonW, ButtonLayout.kHeight);
 			MenuHost.hoverTooltip(keyRect, keyTooltip);
@@ -119,8 +116,8 @@ namespace Trellis
 
 		private static float keybindWidth(string id, KeyChord value, float w)
 		{
-			float contentW = UiText.measuredWidth(Theme.dropdownButton, Widgets.keybindDisplay(id, value)) + Widgets.kKeybindPadX;
-			return Widgets.buttonWidth(w, FastMath.max(Widgets.kKeybindMinW, contentW));
+			float contentW = UiText.measuredWidth(Theme.dropdownButton, Widgets.keybindDisplay(id, value)) + Widgets.kKeybindPad;
+			return Widgets.buttonWidth(w, FastMath.max(Widgets.kKeybindMin, contentW));
 		}
 
 		private static string keybindDisplay(string id, KeyChord value) => Widgets.m_keybindId == id ? Widgets.m_captureLabel : Widgets.formatKeybind(value);
@@ -144,7 +141,8 @@ namespace Trellis
 			if (!capturing)
 				Widgets.drawConflict(buttonRect, value);
 
-			if (Gui.enabled && MenuHost.mouseDown1 && RectMath.contains(buttonRect, MenuHost.scrollMouse))
+			bool cleared = Gui.enabled && MenuHost.mouseDown1 && RectMath.contains(buttonRect, MenuHost.scrollMouse);
+			if (cleared)
 			{
 				value = default;
 
@@ -153,26 +151,28 @@ namespace Trellis
 				capturing = false;
 			}
 
-			if (capturing && Widgets.captureKeyEvent())
+			if (capturing && Widgets.captureKey())
 				value = Widgets.commitKeybind(label);
 
 			capturing = Widgets.m_keybindId == id;
 
-			if (wasCapturing && capturing && MenuHost.extraButton >= MenuHost.kFirstExtra)
+			bool extra = wasCapturing && capturing && MenuHost.extraButton >= MenuHost.kFirstExtra;
+			if (extra)
 			{
-				Widgets.holdCaptureKey(KeyCode.Mouse0 + MenuHost.extraButton);
+				Widgets.holdKey(KeyCode.Mouse0 + MenuHost.extraButton);
 
 				value = Widgets.commitKeybind(label);
 			}
 
 			// an armed capture off screen eats the next key meant for the game
-			if (wasCapturing && capturing && MenuHost.rawMouseDown0 && !RectMath.contains(buttonRect, MenuHost.scrollMouse))
+			bool away = wasCapturing && capturing && MenuHost.rawDown0 && !RectMath.contains(buttonRect, MenuHost.scrollMouse);
+			if (away)
 				Widgets.armKeybind(null);
 			return value;
 		}
 
 		// true once the first held key is released and the capture is ready to commit
-		private static bool captureKeyEvent()
+		private static bool captureKey()
 		{
 			Event current = Event.current;
 
@@ -190,11 +190,11 @@ namespace Trellis
 			if (key == KeyCode.Escape)
 				Widgets.armKeybind(null);
 			else if (key != KeyCode.None)
-				Widgets.holdCaptureKey(key);
+				Widgets.holdKey(key);
 			return false;
 		}
 
-		private static void holdCaptureKey(KeyCode key)
+		private static void holdKey(KeyCode key)
 		{
 			if (Widgets.m_captureCount == KeyChord.kMaxKeys || Array.IndexOf(Widgets.kCaptureKeys, key, 0, Widgets.m_captureCount) >= 0)
 				return;
@@ -228,7 +228,7 @@ namespace Trellis
 			if (!Gui.repainting || captureT <= KeybindCapture.kEpsilon)
 				return;
 
-			Theme.drawRoundedTint(buttonRect, ColorMath.fade(Theme.m_accent, ThemeConstants.Chrome.kCaptureAlpha * captureT));
+			Theme.drawTint(buttonRect, ColorMath.fade(Theme.m_accent, ThemeConstants.Chrome.kCaptureAlpha * captureT));
 		}
 
 		// drawn after the row tooltip so the conflict owns the hover
@@ -239,7 +239,7 @@ namespace Trellis
 				return;
 
 			if (Gui.repainting)
-				Theme.drawRoundedTint(buttonRect, ColorMath.fade(Theme.Status.m_gold, ThemeConstants.Chrome.kConflictAlpha));
+				Theme.drawTint(buttonRect, ColorMath.fade(Theme.Status.m_gold, ThemeConstants.Chrome.kConflictAlpha));
 			MenuHost.hoverTooltip(buttonRect, conflict);
 		}
 

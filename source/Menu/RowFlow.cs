@@ -6,19 +6,9 @@ using UnityEngine;
 
 namespace Trellis
 {
-	internal static class MenuRowFlow
+	internal static class RowFlow
 	{
-		private const int kRootContainer = 1;
-
-		private static readonly Dictionary<int, BlockRows> kBlockRows = new Dictionary<int, BlockRows>();
-		private static readonly List<int> kPruneScratch = new List<int>();
-		private static readonly List<int> kContainerStack = new List<int>();
-
-		private static BlockRows m_current;
-		private static int m_emittedKey;
-		private static int m_rowDepth;
-
-		internal struct RowScope
+		internal struct Scope
 		{
 			internal bool m_active;
 			internal bool m_faded;
@@ -37,7 +27,7 @@ namespace Trellis
 			internal const int kBulkFloor = 4;
 		}
 
-		private struct RowState
+		private struct State
 		{
 			internal float m_height;
 			internal MotionValue m_payout;
@@ -46,7 +36,7 @@ namespace Trellis
 			internal int m_container;
 		}
 
-		private struct GhostRow
+		private struct Ghost
 		{
 			internal int m_key;
 			internal int m_afterKey;
@@ -60,47 +50,57 @@ namespace Trellis
 			internal readonly List<int> m_order = new List<int>();
 			internal readonly List<int> m_seen = new List<int>();
 			internal readonly HashSet<int> m_seenSet = new HashSet<int>();
-			internal readonly Dictionary<int, RowState> m_rows = new Dictionary<int, RowState>();
-			internal readonly List<GhostRow> m_ghosts = new List<GhostRow>();
+			internal readonly Dictionary<int, State> m_rows = new Dictionary<int, State>();
+			internal readonly List<Ghost> m_ghosts = new List<Ghost>();
 			internal readonly HashSet<int> m_enteredNow = new HashSet<int>();
 			internal readonly HashSet<int> m_enteredPrev = new HashSet<int>();
 			internal int m_arrived;
 			internal bool m_initialized;
 		}
 
-		private static int currentContainer => MenuRowFlow.kContainerStack.Count > 0 ? MenuRowFlow.kContainerStack[^1] : MenuRowFlow.kRootContainer;
+		private const int kRootContainer = 1;
+
+		private static readonly Dictionary<int, BlockRows> kBlockRows = new Dictionary<int, BlockRows>();
+		private static readonly List<int> kPruneScratch = new List<int>();
+		private static readonly List<int> kContainerStack = new List<int>();
+
+		private static BlockRows m_current;
+		private static int m_emittedKey;
+		private static int m_depth;
+
+		private static int container => RowFlow.kContainerStack.Count > 0 ? RowFlow.kContainerStack[^1] : RowFlow.kRootContainer;
 
 		internal static void reset()
 		{
-			MenuRowFlow.kBlockRows.Clear();
+			RowFlow.kBlockRows.Clear();
 
-			MenuRowFlow.m_current = null;
-			MenuRowFlow.m_emittedKey = 0;
-			MenuRowFlow.m_rowDepth = 0;
+			RowFlow.m_current = null;
+			RowFlow.m_emittedKey = 0;
+			RowFlow.m_depth = 0;
 
-			MenuRowFlow.kContainerStack.Clear();
+			RowFlow.kContainerStack.Clear();
 		}
 
 		internal static void beginBlock(int id)
 		{
-			if (!MenuRowFlow.kBlockRows.TryGetValue(id, out BlockRows rows))
+			if (!RowFlow.kBlockRows.TryGetValue(id, out BlockRows rows))
 			{
 				rows = new BlockRows();
-				MenuRowFlow.kBlockRows[id] = rows;
+				RowFlow.kBlockRows[id] = rows;
 			}
-			MenuRowFlow.m_current = rows;
-			MenuRowFlow.m_emittedKey = 0;
-			MenuRowFlow.m_rowDepth = 0;
+			RowFlow.m_current = rows;
+			RowFlow.m_emittedKey = 0;
+			RowFlow.m_depth = 0;
 
-			MenuRowFlow.kContainerStack.Clear();
+			RowFlow.kContainerStack.Clear();
 
 			rows.m_seen.Clear();
 			rows.m_seenSet.Clear();
 			rows.m_enteredNow.Clear();
-			rows.m_enteredNow.Add(MenuRowFlow.kRootContainer);
+			rows.m_enteredNow.Add(RowFlow.kRootContainer);
 			for (int i = 0; i < rows.m_ghosts.Count; i++)
 			{
-				GhostRow ghost = rows.m_ghosts[i];
+				Ghost ghost = rows.m_ghosts[i];
 				ghost.m_emitted = false;
 				rows.m_ghosts[i] = ghost;
 			}
@@ -108,61 +108,62 @@ namespace Trellis
 
 		internal static float endBlock(float contentH, bool drewCleanly)
 		{
-			BlockRows rows = MenuRowFlow.m_current;
+			BlockRows rows = RowFlow.m_current;
 
-			MenuRowFlow.m_current = null;
+			RowFlow.m_current = null;
 
 			if (rows == null)
 				return contentH;
 
-			contentH += MenuRowFlow.emitGhosts(rows, MenuRowFlow.m_emittedKey);
+			contentH += RowFlow.emitGhosts(rows, RowFlow.m_emittedKey);
 
 			if (drewCleanly && Gui.repainting)
-				MenuRowFlow.commit(rows);
+				RowFlow.commit(rows);
 			return contentH;
 		}
 
 		internal static void pushContainer(int id)
 		{
-			MenuRowFlow.kContainerStack.Add(id);
+			RowFlow.kContainerStack.Add(id);
 
-			MenuRowFlow.m_current?.m_enteredNow.Add(id);
+			RowFlow.m_current?.m_enteredNow.Add(id);
 		}
 
 		internal static void popContainer()
 		{
-			if (MenuRowFlow.kContainerStack.Count <= 0)
+			if (RowFlow.kContainerStack.Count <= 0)
 				return;
 
-			MenuRowFlow.kContainerStack.RemoveAt(MenuRowFlow.kContainerStack.Count - 1);
+			RowFlow.kContainerStack.RemoveAt(RowFlow.kContainerStack.Count - 1);
 		}
 
 		internal static void abort()
 		{
-			MenuRowFlow.m_current = null;
-			MenuRowFlow.m_rowDepth = 0;
+			RowFlow.m_current = null;
+			RowFlow.m_depth = 0;
 
-			MenuRowFlow.kContainerStack.Clear();
+			RowFlow.kContainerStack.Clear();
 		}
 
-		internal static RowScope beginRow(ref float y, int key)
+		internal static Scope begin(ref float y, int key)
 		{
-			BlockRows rows = MenuRowFlow.m_current;
-			if (rows == null || key == 0 || MenuRowFlow.m_rowDepth > 0)
+			BlockRows rows = RowFlow.m_current;
+			bool untracked = rows == null || key == 0 || RowFlow.m_depth > 0;
+			if (untracked)
 				return default;
 			if (!rows.m_seenSet.Add(key))
 				return default;
 			if (!rows.m_rows.ContainsKey(key))
-				MenuRowFlow.adoptGhost(rows, key);
+				RowFlow.adoptGhost(rows, key);
 
-			y += MenuRowFlow.emitGhosts(rows, MenuRowFlow.m_emittedKey);
+			y += RowFlow.emitGhosts(rows, RowFlow.m_emittedKey);
 
-			MenuRowFlow.m_emittedKey = key;
+			RowFlow.m_emittedKey = key;
 
 			rows.m_seen.Add(key);
 
-			int container = MenuRowFlow.currentContainer;
-			if (!rows.m_rows.TryGetValue(key, out RowState state))
+			int container = RowFlow.container;
+			if (!rows.m_rows.TryGetValue(key, out State state))
 			{
 				bool animate = rows.m_initialized && AnimationConfig.rowsEnabled && rows.m_enteredPrev.Contains(container);
 
@@ -172,7 +173,7 @@ namespace Trellis
 				state.m_light = MotionValue.at(animate ? 0f : 1f);
 				if (animate)
 				{
-					state.m_payout.reel(1f, MenuRowFlow.payoutProfile(Limits.kMinReveal));
+					state.m_payout.reel(1f, RowFlow.payoutProfile(Limits.kMinReveal));
 					state.m_light.reel(1f, MotionProfile.light(true));
 				}
 				state.m_container = container;
@@ -185,20 +186,20 @@ namespace Trellis
 				rows.m_rows[key] = state;
 			}
 
-			MenuRowFlow.m_rowDepth++;
+			RowFlow.m_depth++;
 
-			RowScope scope = new RowScope
+			Scope scope = new Scope
 			{
 				m_active = true,
 				m_key = key,
 				m_startY = y,
-				m_progress = MenuRowFlow.enterProgress(rows.m_rows, key)
+				m_progress = RowFlow.enterProgress(rows.m_rows, key)
 			};
 			if (scope.m_progress >= 1f)
 				return scope;
 
 			scope.m_savedColor = Gui.color;
-			Gui.color = ColorMath.fade(scope.m_savedColor, MenuRowFlow.enterLight(rows.m_rows, key));
+			Gui.color = ColorMath.fade(scope.m_savedColor, RowFlow.enterLight(rows.m_rows, key));
 
 			scope.m_faded = true;
 
@@ -209,14 +210,14 @@ namespace Trellis
 			return scope;
 		}
 
-		internal static void endRow(ref float y, ref RowScope scope)
+		internal static void end(ref float y, ref Scope scope)
 		{
 			if (!scope.m_active)
 				return;
 
 			scope.m_active = false;
 
-			MenuRowFlow.m_rowDepth--;
+			RowFlow.m_depth--;
 
 			float natural = y - scope.m_startY;
 
@@ -226,15 +227,15 @@ namespace Trellis
 			if (scope.m_faded)
 				Gui.color = scope.m_savedColor;
 
-			BlockRows rows = MenuRowFlow.m_current;
+			BlockRows rows = RowFlow.m_current;
 			if (rows != null)
 			{
-				ref RowState state = ref CollectionsMarshal.GetValueRefOrNullRef(rows.m_rows, scope.m_key);
+				ref State state = ref CollectionsMarshal.GetValueRefOrNullRef(rows.m_rows, scope.m_key);
 				if (!Unsafe.IsNullRef(ref state))
 				{
 					state.m_height = natural;
 					if (!state.m_settled)
-						state.m_payout.retune(MenuRowFlow.payoutProfile(natural));
+						state.m_payout.retune(RowFlow.payoutProfile(natural));
 				}
 			}
 
@@ -247,9 +248,9 @@ namespace Trellis
 			MenuAnimation.noteChild(shown, natural);
 		}
 
-		private static float enterProgress(Dictionary<int, RowState> table, int key)
+		private static float enterProgress(Dictionary<int, State> table, int key)
 		{
-			ref RowState state = ref CollectionsMarshal.GetValueRefOrNullRef(table, key);
+			ref State state = ref CollectionsMarshal.GetValueRefOrNullRef(table, key);
 			if (Unsafe.IsNullRef(ref state) || state.m_settled)
 				return 1f;
 
@@ -259,9 +260,9 @@ namespace Trellis
 			return paid;
 		}
 
-		private static float enterLight(Dictionary<int, RowState> table, int key)
+		private static float enterLight(Dictionary<int, State> table, int key)
 		{
-			ref RowState state = ref CollectionsMarshal.GetValueRefOrNullRef(table, key);
+			ref State state = ref CollectionsMarshal.GetValueRefOrNullRef(table, key);
 			return Unsafe.IsNullRef(ref state) ? 1f : state.m_light.sampleLight();
 		}
 
@@ -274,10 +275,10 @@ namespace Trellis
 
 			float total = 0f;
 
-			Span<GhostRow> ghosts = CollectionsMarshal.AsSpan(rows.m_ghosts);
+			Span<Ghost> ghosts = CollectionsMarshal.AsSpan(rows.m_ghosts);
 			for (int i = 0; i < ghosts.Length; i++)
 			{
-				ref GhostRow ghost = ref ghosts[i];
+				ref Ghost ghost = ref ghosts[i];
 				if (ghost.m_emitted || ghost.m_afterKey != afterKey)
 					continue;
 
@@ -299,19 +300,19 @@ namespace Trellis
 			if (!rows.m_initialized)
 			{
 				rows.m_initialized = true;
-				MenuRowFlow.settle(rows);
+				RowFlow.settle(rows);
 			}
-			else if (MenuRowFlow.bulkChange(rows))
+			else if (RowFlow.bulkChange(rows))
 			{
 				rows.m_ghosts.Clear();
 
-				MenuRowFlow.settle(rows);
+				RowFlow.settle(rows);
 			}
 			else
-				MenuRowFlow.buildGhosts(rows);
+				RowFlow.buildGhosts(rows);
 			rows.m_arrived = 0;
-			MenuRowFlow.dropGhosts(rows);
-			MenuRowFlow.pruneRows(rows);
+			RowFlow.dropGhosts(rows);
+			RowFlow.pruneRows(rows);
 
 			rows.m_order.Clear();
 			rows.m_order.AddRange(rows.m_seen);
@@ -324,7 +325,7 @@ namespace Trellis
 		{
 			for (int i = 0; i < rows.m_seen.Count; i++)
 			{
-				ref RowState state = ref CollectionsMarshal.GetValueRefOrNullRef(rows.m_rows, rows.m_seen[i]);
+				ref State state = ref CollectionsMarshal.GetValueRefOrNullRef(rows.m_rows, rows.m_seen[i]);
 				state.m_settled = true;
 				state.m_payout.snap(1f);
 				state.m_light.snap(1f);
@@ -358,17 +359,17 @@ namespace Trellis
 				int key = rows.m_order[i];
 				if (rows.m_seenSet.Contains(key))
 					continue;
-				if (!rows.m_rows.TryGetValue(key, out RowState state) || state.m_height <= Limits.kHeightEpsilon)
+				if (!rows.m_rows.TryGetValue(key, out State state) || state.m_height <= Limits.kHeightEpsilon)
 					continue;
 				if (!rows.m_enteredNow.Contains(state.m_container))
 					continue;
 
 				MotionValue payout = state.m_settled ? MotionValue.at(1f) : state.m_payout;
-				payout.vent(0f, MenuRowFlow.payoutProfile(state.m_height));
-				rows.m_ghosts.Add(new GhostRow
+				payout.vent(0f, RowFlow.payoutProfile(state.m_height));
+				rows.m_ghosts.Add(new Ghost
 				{
 					m_key = key,
-					m_afterKey = MenuRowFlow.precedingKey(rows, i),
+					m_afterKey = RowFlow.precedingKey(rows, i),
 					m_height = state.m_height,
 					m_payout = payout
 				});
@@ -380,18 +381,18 @@ namespace Trellis
 		{
 			for (int i = 0; i < rows.m_ghosts.Count; i++)
 			{
-				GhostRow ghost = rows.m_ghosts[i];
+				Ghost ghost = rows.m_ghosts[i];
 				if (ghost.m_key != key || ghost.m_emitted)
 					continue;
 
-				RowState state = new RowState
+				State state = new State
 				{
 					m_height = ghost.m_height,
 					m_payout = ghost.m_payout,
 					m_light = MotionValue.at(0f),
-					m_container = MenuRowFlow.currentContainer
+					m_container = RowFlow.container
 				};
-				state.m_payout.reel(1f, MenuRowFlow.payoutProfile(ghost.m_height));
+				state.m_payout.reel(1f, RowFlow.payoutProfile(ghost.m_height));
 				state.m_light.reel(1f, MotionProfile.light(true));
 
 				rows.m_rows[key] = state;
@@ -413,7 +414,7 @@ namespace Trellis
 
 		private static void dropGhosts(BlockRows rows)
 		{
-			Span<GhostRow> ghosts = CollectionsMarshal.AsSpan(rows.m_ghosts);
+			Span<Ghost> ghosts = CollectionsMarshal.AsSpan(rows.m_ghosts);
 			for (int i = ghosts.Length - 1; i >= 0; i--)
 			{
 				if (!(ghosts[i].m_payout.sample() <= 0f))
@@ -428,17 +429,17 @@ namespace Trellis
 			if (rows.m_rows.Count == rows.m_seenSet.Count)
 				return;
 
-			MenuRowFlow.kPruneScratch.Clear();
-			foreach (KeyValuePair<int, RowState> entry in rows.m_rows)
+			RowFlow.kPruneScratch.Clear();
+			foreach (KeyValuePair<int, State> entry in rows.m_rows)
 			{
 				if (rows.m_seenSet.Contains(entry.Key))
 					continue;
 
-				MenuRowFlow.kPruneScratch.Add(entry.Key);
+				RowFlow.kPruneScratch.Add(entry.Key);
 			}
 
-			for (int i = 0; i < MenuRowFlow.kPruneScratch.Count; i++)
-				rows.m_rows.Remove(MenuRowFlow.kPruneScratch[i]);
+			for (int i = 0; i < RowFlow.kPruneScratch.Count; i++)
+				rows.m_rows.Remove(RowFlow.kPruneScratch[i]);
 		}
 	}
 }

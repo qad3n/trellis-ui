@@ -1,19 +1,18 @@
 ﻿using System;
 using UnityEngine;
-using static Trellis.MenuHost;
 
 namespace Trellis
 {
 	internal static partial class Widgets
 	{
-		internal const float kRowEndReserve = MenuHost.kFieldH + Widgets.kRowEndGap;
+		internal const float kEndReserve = MenuHost.kFieldH + Widgets.kEndGap;
 		internal const int kThirdButton = 2;
-		private const float kRowEndGap = 6f;
+		private const float kEndGap = 6f;
 		private const int kNoClick = -1;
 
 		internal static void drawButton(ref float y, float w, string label, GUIStyle style, Action onClick, string tooltip = null)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kButton, null);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kButton, null);
 
 			Rect rect = RectMath.create(MenuHost.m_blockOffset.x, MenuHost.m_blockOffset.y + y, w, ButtonLayout.kHeight);
 			if (Gui.enabled)
@@ -26,7 +25,7 @@ namespace Trellis
 			Widgets.endRow(ref y, ref row);
 		}
 
-		internal static bool drawRowEndButton(float rowY, float w, string label, string tooltip)
+		internal static bool endButton(float rowY, float w, string label, string tooltip)
 		{
 			Rect rect = RectMath.create(MenuHost.m_blockOffset.x + w - MenuHost.kFieldH, MenuHost.m_blockOffset.y + rowY, MenuHost.kFieldH, MenuHost.kFieldH);
 			if (Gui.enabled)
@@ -34,40 +33,40 @@ namespace Trellis
 			return Widgets.scrollButton(rect, label, Theme.button);
 		}
 
-		internal static bool drawButtonRow(ref float y, float w, in ActionButton only)
+		internal static bool buttonRow(ref float y, float w, in ActionButton only)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kButton, null);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kButton, null);
 
-			bool clicked = Widgets.drawActionButtonAt(RectMath.create(MenuHost.m_blockOffset.x, MenuHost.m_blockOffset.y + y, w, ButtonLayout.kHeight), only);
+			bool clicked = Widgets.buttonAt(RectMath.create(MenuHost.m_blockOffset.x, MenuHost.m_blockOffset.y + y, w, ButtonLayout.kHeight), only);
 
 			Widgets.drawSpacer(ref y);
 			Widgets.endRow(ref y, ref row);
 			return clicked;
 		}
 
-		internal static int drawButtonRow(ref float y, float w, in ActionButton left, in ActionButton right)
+		internal static int buttonRow(ref float y, float w, in ActionButton left, in ActionButton right)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kButton, null);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kButton, null);
 
-			int clicked = Widgets.drawButtonPairAt(MenuHost.m_blockOffset.x, MenuHost.m_blockOffset.y + y, w, ButtonLayout.kHeight, ButtonLayout.kGap, left, right);
+			int clicked = Widgets.pairAt(MenuHost.m_blockOffset.x, MenuHost.m_blockOffset.y + y, w, ButtonLayout.kHeight, ButtonLayout.kGap, left, right);
 
 			Widgets.drawSpacer(ref y);
 			Widgets.endRow(ref y, ref row);
 			return clicked;
 		}
 
-		internal static int drawButtonRow(ref float y, float w, in ActionButton left, in ActionButton middle, in ActionButton right)
+		internal static int buttonRow(ref float y, float w, in ActionButton left, in ActionButton middle, in ActionButton right)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kButton, null);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kButton, null);
 
-			int clicked = Widgets.drawButtonTripletAt(MenuHost.m_blockOffset.x, MenuHost.m_blockOffset.y + y, w, ButtonLayout.kHeight, ButtonLayout.kGap, left, middle, right);
+			int clicked = Widgets.tripletAt(MenuHost.m_blockOffset.x, MenuHost.m_blockOffset.y + y, w, ButtonLayout.kHeight, ButtonLayout.kGap, left, middle, right);
 
 			Widgets.drawSpacer(ref y);
 			Widgets.endRow(ref y, ref row);
 			return clicked;
 		}
 
-		internal static bool drawActionButtonAt(Rect rect, in ActionButton button)
+		internal static bool buttonAt(Rect rect, in ActionButton button)
 		{
 			if (button.m_label == null)
 				return false;
@@ -86,31 +85,32 @@ namespace Trellis
 			return clicked;
 		}
 
-		internal static int drawButtonPairAt(float x, float y, float w, float buttonH, float gap, in ActionButton left, in ActionButton right)
+		internal static int pairAt(float x, float y, float w, float buttonH, float gap, in ActionButton left, in ActionButton right)
 		{
 			float halfW = (w - gap) * 0.5f;
 
 			int clicked = Widgets.kNoClick;
-			if (Widgets.drawActionButtonAt(RectMath.create(x, y, halfW, buttonH), left))
+			if (Widgets.buttonAt(RectMath.create(x, y, halfW, buttonH), left))
 				clicked = 0;
 
-			if (Widgets.drawActionButtonAt(RectMath.create(x + halfW + gap, y, halfW, buttonH), right))
+			if (Widgets.buttonAt(RectMath.create(x + halfW + gap, y, halfW, buttonH), right))
 				clicked = 1;
 			return clicked;
 		}
 
-		internal static int drawButtonTripletAt(float x, float y, float w, float buttonH, float gap, in ActionButton left, in ActionButton middle, in ActionButton right)
+		internal static int tripletAt(float x, float y, float w, float buttonH, float gap, in ActionButton left, in ActionButton middle, in ActionButton right)
 		{
-			float thirdW = (w - gap * 2f) / 3f;
+			const float kCount = 3f;
+			float thirdW = (w - gap * 2f) / kCount;
 
 			int clicked = Widgets.kNoClick;
-			if (Widgets.drawActionButtonAt(RectMath.create(x, y, thirdW, buttonH), left))
+			if (Widgets.buttonAt(RectMath.create(x, y, thirdW, buttonH), left))
 				clicked = 0;
 
-			if (Widgets.drawActionButtonAt(RectMath.create(x + thirdW + gap, y, thirdW, buttonH), middle))
+			if (Widgets.buttonAt(RectMath.create(x + thirdW + gap, y, thirdW, buttonH), middle))
 				clicked = 1;
 
-			if (Widgets.drawActionButtonAt(RectMath.create(x + (thirdW + gap) * 2f, y, thirdW, buttonH), right))
+			if (Widgets.buttonAt(RectMath.create(x + (thirdW + gap) * 2f, y, thirdW, buttonH), right))
 				clicked = Widgets.kThirdButton;
 			return clicked;
 		}

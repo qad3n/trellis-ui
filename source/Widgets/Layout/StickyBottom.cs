@@ -1,6 +1,6 @@
 ﻿namespace Trellis
 {
-	internal sealed class StickToBottom
+	internal sealed class StickyBottom
 	{
 		private const float kDefaultEpsilon = 4f;
 		private const float kDefaultIdle = 2f;
@@ -10,7 +10,7 @@
 		private bool m_stuck;
 		private float m_scrollTime;
 
-		internal StickToBottom(float idleSeconds = StickToBottom.kDefaultIdle, float epsilon = StickToBottom.kDefaultEpsilon)
+		internal StickyBottom(float idleSeconds = StickyBottom.kDefaultIdle, float epsilon = StickyBottom.kDefaultEpsilon)
 		{
 			m_epsilon = epsilon;
 			m_idleSeconds = idleSeconds;
@@ -26,7 +26,7 @@
 			m_scrollTime = float.NegativeInfinity;
 		}
 
-		internal void noteScroll(float currentY, float maxY)
+		internal void noteScroll(float y, float maxY)
 		{
 			m_scrollTime = Gui.unscaledTime;
 
@@ -35,25 +35,25 @@
 				m_stuck = true;
 				return;
 			}
-			m_stuck = currentY >= maxY - m_epsilon;
+			m_stuck = y >= maxY - m_epsilon;
 		}
 
-		internal float follow(float currentY, float maxY)
+		internal float follow(float y, float maxY)
 		{
 			if (m_stuck)
 				return maxY;
 
-			return FastMath.clamp(currentY, 0f, maxY);
+			return FastMath.clamp(y, 0f, maxY);
 		}
 
-		internal void onGrowth(bool grew, float maxY, ref float currentY)
+		internal void onGrowth(bool grew, float maxY, ref float scroll)
 		{
 			if (!grew)
 				return;
 			if (!(m_stuck || Gui.unscaledTime - m_scrollTime >= m_idleSeconds))
 				return;
 
-			currentY = maxY;
+			scroll = maxY;
 
 			m_stuck = true;
 		}

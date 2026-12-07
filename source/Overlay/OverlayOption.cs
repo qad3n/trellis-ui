@@ -1,6 +1,6 @@
 ﻿namespace Trellis
 {
-	// one row of an overlay's content list, with the slot its flag used to live in
+	// one row of an overlay's content list with the slot its flag used to live in
 	internal sealed class OverlayOption
 	{
 		internal readonly string m_label;

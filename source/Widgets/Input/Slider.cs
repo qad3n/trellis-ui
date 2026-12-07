@@ -2,42 +2,11 @@
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
-using static Trellis.MenuHost;
 
 namespace Trellis
 {
 	internal static partial class Widgets
 	{
-		private const float kStepScale = 10f;
-		private const string kSliderControl = "SliderEdit";
-		private const string kResetText = "Reset";
-		internal const float kIntStep = 1f;
-		private const float kPercentPerUnit = 100f;
-		private const string kMultiplierFormat = "F2";
-		private const int kMaxCached = 512;
-		private const float kStepDivisions = 200f;
-		private const float kEmptyStep = 1f;
-		private const float kStepEpsilon = 0.0001f;
-
-		private static readonly Dictionary<int, string> kPercentTexts = new Dictionary<int, string>();
-		private static readonly Dictionary<int, string> kIntTexts = new Dictionary<int, string>();
-		private static readonly EvictingCache<(float value, string format, string unit), string> kNumberTexts = new EvictingCache<(float value, string format, string unit), string>(Widgets.kMaxCached);
-		private static readonly EvictingCache<(int value, string unit), string> kCountTexts = new EvictingCache<(int value, string unit), string>(Widgets.kMaxCached);
-		private static readonly EvictingCache<(string label, string display), string> kSliderCaptions = new EvictingCache<(string label, string display), string>(Widgets.kMaxCached);
-		private static readonly Dictionary<string, string> kEditCaptions = new Dictionary<string, string>();
-		private static readonly (float below, float step)[] kAutoSteps = new (float below, float step)[] { (0.001f, 0.001f), (0.01f, 0.01f), (0.1f, 0.05f), (1f, 0.1f), (10f, 1f) };
-		private static readonly string[] kDecimalFormats = new[] { "F0", "F1", "F2", "F3", "F4" };
-
-		private static string m_activeSlider;
-		private static string m_sliderEditId;
-		private static string m_sliderEditText;
-		private static DoubleClick m_labelClick;
-
-		// a drag holds the mouse so every other control would light up as it passes underneath
-		internal static bool dragActive => MenuHost.mouseHeld0 && (Widgets.m_activeSlider != null || Widgets.barDragged);
-
-		internal static bool hovering(Rect rect) => Gui.enabled && !Widgets.dragActive && RectMath.contains(rect, MenuHost.scrollMouse);
-
 		private static class SliderSafety
 		{
 			internal const float kMaxMagnitude = 1000000f;
@@ -54,7 +23,7 @@ namespace Trellis
 			internal const float kEditH = 22f;
 			internal const float kEditGap = 4f;
 			internal const float kLabelGap = SliderLayout.kLabelAdvance - SliderLayout.kLabelH;
-			internal const float kResetRowH = 24f;
+			internal const float kResetH = 24f;
 			internal const float kResetW = 58f;
 			internal const float kResetGap = 6f;
 			private const float kLabelAdvance = 22f;
@@ -70,10 +39,40 @@ namespace Trellis
 			internal const string kWholeFormat = "F0";
 		}
 
+		private const float kStepScale = 10f;
+		private const string kSliderControl = "SliderEdit";
+		private const string kResetText = "Reset";
+		internal const float kIntStep = 1f;
+		private const float kPercent = 100f;
+		private const string kMultiplierFormat = "F2";
+		private const int kMaxCached = 512;
+		private const float kStepDivisions = 200f;
+		private const float kEmptyStep = 1f;
+		private const float kStepEpsilon = 0.0001f;
+
+		private static readonly Dictionary<int, string> kPercentTexts = new Dictionary<int, string>();
+		private static readonly Dictionary<int, string> kIntTexts = new Dictionary<int, string>();
+		private static readonly EvictingCache<(float value, string format, string unit), string> kNumberTexts = new EvictingCache<(float value, string format, string unit), string>(Widgets.kMaxCached);
+		private static readonly EvictingCache<(int value, string unit), string> kCountTexts = new EvictingCache<(int value, string unit), string>(Widgets.kMaxCached);
+		private static readonly EvictingCache<(string label, string display), string> kSliderCaptions = new EvictingCache<(string label, string display), string>(Widgets.kMaxCached);
+		private static readonly Dictionary<string, string> kEditCaptions = new Dictionary<string, string>();
+		private static readonly (float below, float step)[] kAutoSteps = new (float below, float step)[] { (0.001f, 0.001f), (0.01f, 0.01f), (0.1f, 0.05f), (1f, 0.1f), (10f, 1f) };
+		private static readonly string[] kDecimalFormats = new[] { "F0", "F1", "F2", "F3", "F4" };
+
+		private static string m_activeSlider;
+		private static string m_editId;
+		private static string m_editText;
+		private static DoubleClick m_labelClick;
+
+		// a drag holds the mouse so every other control would light up as it passes underneath
+		internal static bool dragActive => MenuHost.mouseHeld0 && (Widgets.m_activeSlider != null || Widgets.barDragged);
+
+		internal static bool hovering(Rect rect) => Gui.enabled && !Widgets.dragActive && RectMath.contains(rect, MenuHost.scrollMouse);
+
 		// parts must occlude not composite under a fade
-		internal static void drawSliderVisual(Rect area, float ratio, bool hovered, bool dragging, int animKey)
+		internal static void sliderVisual(Rect area, float ratio, bool hovered, bool dragging, int animKey)
 		{
-			float shownRatio = MenuAnimation.displayedValue(animKey, FastMath.clamp01(ratio), dragging, RectMath.w(area));
+			float shownRatio = MenuAnimation.displayed(animKey, FastMath.clamp01(ratio), dragging, RectMath.w(area));
 
 			float hoverT = MenuAnimation.hoverProgress(animKey, hovered && !dragging);
 
@@ -87,7 +86,7 @@ namespace Trellis
 
 			float thumbCx = rangeLeft + shownRatio * rangeW;
 
-			Rect thumbRect = Gui.snapRect(RectMath.create(thumbCx - halfThumb, RectMath.y(area) + (RectMath.h(area) - SliderLayout.kThumbSize) * 0.5f, SliderLayout.kThumbSize, SliderLayout.kThumbSize));
+			Rect thumbRect = Gui.snap(RectMath.create(thumbCx - halfThumb, RectMath.y(area) + (RectMath.h(area) - SliderLayout.kThumbSize) * 0.5f, SliderLayout.kThumbSize, SliderLayout.kThumbSize));
 
 			float thumbLeft = RectMath.x(thumbRect);
 
@@ -116,60 +115,60 @@ namespace Trellis
 			return FastMath.clamp01(EasingMath.normalize(mouseX, RectMath.x(area) + half, RectMath.xMax(area) - half));
 		}
 
-		internal static void closeSliderEdit()
+		internal static void closeEdit()
 		{
 			Widgets.m_activeSlider = null;
 
-			if (Widgets.m_sliderEditId == null)
+			if (Widgets.m_editId == null)
 				return;
 
-			TextInputFocus.clearIf(Widgets.kSliderControl);
+			InputFocus.clearIf(Widgets.kSliderControl);
 
-			Widgets.m_sliderEditId = null;
-			Widgets.m_sliderEditText = null;
+			Widgets.m_editId = null;
+			Widgets.m_editText = null;
 		}
 
-		internal static float drawSlider(ref float y, float w, string label, float value, float min, float max, float step = -1f) => Widgets.drawSliderUnits(ref y, w, label, SliderUnit.kMultiplier, value, min, max, step);
-		internal static float drawSliderPx(ref float y, float w, string label, float value, float min, float max, float step = -1f) => Widgets.drawSliderUnits(ref y, w, label, SliderUnit.kPixels, value, min, max, step);
-		internal static float drawSliderMeters(ref float y, float w, string label, float value, float min, float max, float step = -1f) => Widgets.drawSliderUnits(ref y, w, label, SliderUnit.kMeters, value, min, max, step);
-		internal static float drawSliderPerSecond(ref float y, float w, string label, string unit, float value, float min, float max, float step = -1f) => Widgets.drawSliderUnits(ref y, w, label, unit, value, min, max, step);
+		internal static float drawSlider(ref float y, float w, string label, float value, float min, float max, float step = -1f) => Widgets.sliderUnits(ref y, w, label, SliderUnit.kMultiplier, value, min, max, step);
+		internal static float sliderPx(ref float y, float w, string label, float value, float min, float max, float step = -1f) => Widgets.sliderUnits(ref y, w, label, SliderUnit.kPixels, value, min, max, step);
+		internal static float sliderMeters(ref float y, float w, string label, float value, float min, float max, float step = -1f) => Widgets.sliderUnits(ref y, w, label, SliderUnit.kMeters, value, min, max, step);
+		internal static float sliderRate(ref float y, float w, string label, string unit, float value, float min, float max, float step = -1f) => Widgets.sliderUnits(ref y, w, label, unit, value, min, max, step);
 
-		internal static float drawSliderUnits(ref float y, float w, string label, string unit, float value, float min, float max, float step = -1f)
+		internal static float sliderUnits(ref float y, float w, string label, string unit, float value, float min, float max, float step = -1f)
 		{
 			float resolvedStep = step > 0f ? step : Widgets.autoStep(min, max);
 
 			string display = Gui.repainting ? Widgets.numberText(value, Widgets.stepFormat(resolvedStep), unit) : null;
-			return Widgets.drawSliderFull(ref y, w, label, display, value, min, max, resolvedStep);
+			return Widgets.sliderFull(ref y, w, label, display, value, min, max, resolvedStep);
 		}
 
-		internal static float drawSliderPercent(ref float y, float w, string label, float value, float min, float max, float step, string tooltip = null)
+		internal static float sliderPercent(ref float y, float w, string label, float value, float min, float max, float step, string tooltip = null)
 		{
 			string display = Gui.repainting ? Widgets.percentDisplay((int)FastMath.round(value)) : null;
-			return Widgets.drawSliderFull(ref y, w, label, display, value, min, max, step, tooltip);
+			return Widgets.sliderFull(ref y, w, label, display, value, min, max, step, tooltip);
 		}
 
-		internal static int drawSliderInt(ref float y, float w, string label, int value, float min, float max, string tooltip = null, float step = Widgets.kIntStep, string unit = null)
+		internal static int sliderInt(ref float y, float w, string label, int value, float min, float max, string tooltip = null, float step = Widgets.kIntStep, string unit = null)
 		{
 			string display = Gui.repainting ? (unit == null ? Widgets.intDisplay(value) : Widgets.countText(value, unit)) : null;
-			return FastMath.roundToInt(Widgets.drawSliderFull(ref y, w, label, display, value, min, max, step, tooltip));
+			return FastMath.roundInt(Widgets.sliderFull(ref y, w, label, display, value, min, max, step, tooltip));
 		}
 
-		internal static string percentText(float fraction) => Gui.repainting ? Widgets.percentDisplay(FastMath.roundToInt(fraction * Widgets.kPercentPerUnit)) : null;
+		internal static string percentText(float fraction) => Gui.repainting ? Widgets.percentDisplay(FastMath.roundInt(fraction * Widgets.kPercent)) : null;
 		internal static string multiplierText(float value) => Gui.repainting ? Widgets.numberText(value, Widgets.kMultiplierFormat, SliderUnit.kMultiplier) : null;
 		internal static string intDisplay(int value) => Widgets.numberDisplay(Widgets.kIntTexts, value, string.Empty);
 
-		internal static float drawDistanceSlider(ref float y, float w, string label, float value, float min, float max, float step = 50f)
+		internal static float sliderDistance(ref float y, float w, string label, float value, float min, float max, float step = 50f)
 		{
 			string display = null;
 			if (Gui.repainting)
 				display = value >= max ? SliderUnit.kNoLimit : Widgets.numberText(value, SliderUnit.kWholeFormat, SliderUnit.kMeters);
-			return Widgets.drawSliderFull(ref y, w, label, display, value, min, max, step);
+			return Widgets.sliderFull(ref y, w, label, display, value, min, max, step);
 		}
 
 		internal static string countText(int value, string unit)
 		{
 			(int, string) key = (value, unit);
-			if (Widgets.kCountTexts.tryGetValue(key, out string cached))
+			if (Widgets.kCountTexts.tryFind(key, out string cached))
 				return cached;
 
 			string text = $"{value.ToString(CultureInfo.InvariantCulture)}{unit}";
@@ -182,7 +181,7 @@ namespace Trellis
 			value = Widgets.quantize(value, format);
 
 			(float, string, string) key = (value, format, unit);
-			if (Widgets.kNumberTexts.tryGetValue(key, out string cached))
+			if (Widgets.kNumberTexts.tryFind(key, out string cached))
 				return cached;
 
 			string text = $"{value.ToString(format, CultureInfo.InvariantCulture)}{unit}";
@@ -190,50 +189,52 @@ namespace Trellis
 			return text;
 		}
 
-		internal static bool openSliderEdit(string sliderId, Rect labelRect, Vector2 mouse, bool mouseDown, float value)
+		internal static bool openEdit(string sliderId, Rect labelRect, Vector2 mouse, bool mouseDown, float value)
 		{
-			if (Widgets.m_sliderEditId == sliderId || !Gui.enabled || !mouseDown || !RectMath.contains(labelRect, mouse))
+			bool blocked = Widgets.m_editId == sliderId || !Gui.enabled || !mouseDown || !RectMath.contains(labelRect, mouse);
+			if (blocked)
 				return false;
 			if (!Widgets.m_labelClick.register(sliderId.GetHashCode()))
 				return false;
 
-			Widgets.m_sliderEditId = sliderId;
-			Widgets.m_sliderEditText = value.ToString("G", CultureInfo.InvariantCulture);
+			Widgets.m_editId = sliderId;
+			Widgets.m_editText = value.ToString("G", CultureInfo.InvariantCulture);
 			return true;
 		}
 
-		internal static bool sliderEditing(string sliderId) => Widgets.m_sliderEditId == sliderId;
+		internal static bool sliderEditing(string sliderId) => Widgets.m_editId == sliderId;
 
-		internal static float drawSliderEdit(Rect editRect, Vector2 mouse, bool mouseDown, bool justOpened, float value, float min, float max, string sliderId = null, bool allowUnsafe = false)
+		internal static float drawEdit(Rect editRect, Vector2 mouse, bool mouseDown, bool justOpened, float value, float min, float max, string sliderId = null, bool allowUnsafe = false)
 		{
-			Widgets.m_sliderEditText = Widgets.fixedTextField(editRect, Widgets.m_sliderEditText, Theme.textField, Widgets.kSliderControl);
+			Widgets.m_editText = Widgets.fixedField(editRect, Widgets.m_editText, Theme.textField, Widgets.kSliderControl);
 
 			bool submit = Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter);
 
 			bool cancel = Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape;
 
 			bool clickedAway = !justOpened && mouseDown && !RectMath.contains(editRect, mouse);
-			if (submit || cancel || clickedAway)
+			bool closing = submit || cancel || clickedAway;
+			if (closing)
 			{
 				if (!cancel)
-					value = Widgets.commitSliderEdit(Widgets.m_sliderEditText, sliderId, value, min, max, allowUnsafe);
+					value = Widgets.commitEdit(Widgets.m_editText, sliderId, value, min, max, allowUnsafe);
 
-				Widgets.m_sliderEditId = null;
-				Widgets.m_sliderEditText = null;
+				Widgets.m_editId = null;
+				Widgets.m_editText = null;
 
-				TextInputFocus.clearIf(Widgets.kSliderControl);
+				InputFocus.clearIf(Widgets.kSliderControl);
 
 				if (submit || cancel)
 					Event.current.Use();
 			}
 			else if (justOpened)
-				TextInputFocus.set(Widgets.kSliderControl);
+				InputFocus.set(Widgets.kSliderControl);
 			return value;
 		}
 
-		internal static float drawSliderFull(ref float y, float w, string label, string display, float value, float min, float max, float step, string tooltip = null)
+		internal static float sliderFull(ref float y, float w, string label, string display, float value, float min, float max, float step, string tooltip = null)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kSlider, label);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kSlider, label);
 
 			float offsetX = MenuHost.m_blockOffset.x;
 
@@ -247,19 +248,19 @@ namespace Trellis
 			if (!overridden)
 				SliderGuard.release(sliderId);
 
-			float labelH = overridden ? SliderLayout.kResetRowH : SliderLayout.kLabelH;
+			float labelH = overridden ? SliderLayout.kResetH : SliderLayout.kLabelH;
 
 			float labelW = overridden ? w - SliderLayout.kResetW - SliderLayout.kResetGap : w;
 
 			Rect labelRect = RectMath.create(offsetX, offsetY + y, labelW, labelH);
 
-			bool entering = Widgets.openSliderEdit(sliderId, labelRect, MenuHost.scrollMouse, MenuHost.mouseDown0, value);
+			bool entering = Widgets.openEdit(sliderId, labelRect, MenuHost.scrollMouse, MenuHost.mouseDown0, value);
 			if (Widgets.sliderEditing(sliderId))
 			{
 				UiText.fittedLabel(RectMath.create(offsetX, offsetY + y, MenuHost.kLabelW, SliderLayout.kEditH), UiText.cachedMarkup(Widgets.kEditCaptions, label, "<b>", "</b>:", false), Theme.label, TextAnchor.MiddleLeft);
 
 				Rect editRect = RectMath.create(offsetX + MenuHost.kLabelW, offsetY + y, w - MenuHost.kLabelW, SliderLayout.kEditH);
-				value = Widgets.drawSliderEdit(editRect, MenuHost.scrollMouse, MenuHost.mouseDown0, entering, value, min, max, sliderId, true);
+				value = Widgets.drawEdit(editRect, MenuHost.scrollMouse, MenuHost.mouseDown0, entering, value, min, max, sliderId, true);
 
 				y += SliderLayout.kEditH + SliderLayout.kEditGap + Widgets.kFieldGap;
 				Widgets.endRow(ref y, ref row);
@@ -279,7 +280,7 @@ namespace Trellis
 				value = Widgets.drawReset(sliderId, RectMath.create(offsetX + w - SliderLayout.kResetW, offsetY + y, SliderLayout.kResetW, labelH), value, min, max);
 
 			y += labelAdvance;
-			value = Widgets.drawSliderControl(sliderId, ref y, w, value, min, max, step);
+			value = Widgets.sliderControl(sliderId, ref y, w, value, min, max, step);
 			Widgets.endRow(ref y, ref row);
 			return value;
 		}
@@ -309,7 +310,7 @@ namespace Trellis
 		private static string captionFor(string label, string display)
 		{
 			(string, string) key = (label, display);
-			if (Widgets.kSliderCaptions.tryGetValue(key, out string cached))
+			if (Widgets.kSliderCaptions.tryFind(key, out string cached))
 				return cached;
 
 			string caption = $"{UiText.bold(label)}: <color={Theme.Hex.kTextSecondary}>{display}</color>";
@@ -351,9 +352,9 @@ namespace Trellis
 			return Widgets.kDecimalFormats[^1];
 		}
 
-		private static float commitSliderEdit(string text, string sliderId, float value, float min, float max, bool allowUnsafe)
+		private static float commitEdit(string text, string sliderId, float value, float min, float max, bool allowUnsafe)
 		{
-			if (!Widgets.tryParseInput(text, min, out float parsed))
+			if (!Widgets.tryParse(text, min, out float parsed))
 				return value;
 			if (!allowUnsafe)
 				return FastMath.clamp(parsed, min, max);
@@ -370,7 +371,7 @@ namespace Trellis
 			return parsed;
 		}
 
-		private static bool tryParseInput(string text, float min, out float value)
+		private static bool tryParse(string text, float min, out float value)
 		{
 			value = 0f;
 
@@ -401,14 +402,14 @@ namespace Trellis
 			if (!Widgets.scrollButton(rect, Widgets.kResetText, Theme.button))
 				return value;
 
-			if (!SliderGuard.trySafeDefault(sliderId, out float restored))
+			if (!SliderGuard.tryDefault(sliderId, out float restored))
 				restored = value;
 
 			SliderGuard.release(sliderId);
 			return FastMath.clamp(restored, min, max);
 		}
 
-		private static float drawSliderControl(string sliderId, ref float y, float w, float value, float min, float max, float step)
+		private static float sliderControl(string sliderId, ref float y, float w, float value, float min, float max, float step)
 		{
 			float offsetX = MenuHost.m_blockOffset.x;
 
@@ -448,7 +449,7 @@ namespace Trellis
 
 				value = Widgets.sliderValue(area, min, max, step, out ratio);
 			}
-			Widgets.drawSliderVisual(area, ratio, hovered, dragging, sliderId.GetHashCode());
+			Widgets.sliderVisual(area, ratio, hovered, dragging, sliderId.GetHashCode());
 
 			y += SliderLayout.kRowH + Widgets.kFieldGap;
 			return value;

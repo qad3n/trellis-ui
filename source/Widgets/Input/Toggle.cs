@@ -1,44 +1,47 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
-using static Trellis.MenuHost;
 
 namespace Trellis
 {
 	internal static partial class Widgets
 	{
-		internal const float kFieldGap = ThemeConstants.Space.kSnug;
-		internal const int kKeyMix = 397;
-		private const float kToggleSize = 20f;
-		private const float kToggleGap = 8f;
-		private const float kToggleAdvance = 30f;
-		private const float kToggleNudgeY = 1f;
-		private const float kToggleSlack = 1f;
-
-		private static readonly Dictionary<string, BoldLabelEntry> kBoldLabels = new Dictionary<string, BoldLabelEntry>();
-
-		private static int m_boldVersion = -1;
-
-		private struct BoldLabelEntry
+		private struct BoldEntry
 		{
 			internal GUIContent m_content;
 			internal float m_width;
 		}
 
+		internal const float kFieldGap = ThemeConstants.Space.kSnug;
+		internal const int kKeyMix = 397;
+		private const float kToggleSize = 20f;
+		private const float kToggleGap = 8f;
+		private const float kToggleAdvance = 30f;
+		private const float kToggleY = 1f;
+		private const float kToggleSlack = 1f;
+
+		private static readonly Dictionary<string, BoldEntry> kBoldLabels = new Dictionary<string, BoldEntry>();
+
+		private static int m_boldVersion = -1;
+
+		// bold label ink starts one slack past its rect so this is the gap a reader sees
+		internal static float toggleGap => Widgets.kToggleGap + Widgets.kToggleSlack;
+
 		internal static bool drawToggle(ref float y, float w, bool value, string label, float reserveRight = 0f, string tooltip = null, bool disabled = false)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kToggle, label);
-			value = Widgets.drawToggleCore(MenuHost.m_blockOffset.x, MenuHost.m_blockOffset.y + y, w, value, label, reserveRight, null, tooltip, disabled, out float rowH);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kToggle, label);
+			value = Widgets.toggleCore(MenuHost.m_blockOffset.x, MenuHost.m_blockOffset.y + y, w, value, label, reserveRight, null, tooltip, disabled, out float rowH);
 			y += rowH + (Widgets.kToggleAdvance - Widgets.kToggleSize);
 			Widgets.endRow(ref y, ref row);
 			return value;
 		}
 
 		internal static float toggleWidth(string label) => Widgets.kToggleSize + Widgets.kToggleGap + Widgets.boldLabel(label).m_width + Widgets.kToggleSlack;
-		internal static bool drawToggleAt(float x, float y, float w, bool value, string label, string animId, string tooltip = null, bool disabled = false) => Widgets.drawToggleCore(x, y, w, value, label, 0f, animId, tooltip, disabled, out float rowH);
+		internal static float toggleTop(float y, float h) => y + LayoutMath.centerOffset(h, Widgets.kToggleSize) - Widgets.kToggleY;
+		internal static bool toggleAt(float x, float y, float w, bool value, string label, string animId, string tooltip = null, bool disabled = false) => Widgets.toggleCore(x, y, w, value, label, 0f, animId, tooltip, disabled, out float rowH);
 
-		internal static bool drawToggleColor(ref float y, float w, bool value, string label, string pickerId, ref Color color, string tooltip = null)
+		internal static bool toggleColor(ref float y, float w, bool value, string label, string pickerId, ref Color color, string tooltip = null)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kToggle, label);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kToggle, label);
 
 			float startY = y;
 
@@ -60,32 +63,46 @@ namespace Trellis
 			return value;
 		}
 
-		internal static bool drawToggleDropdown(ref float y, float w, bool value, string label, string[] options, ref int styleIndex, string tooltip = null)
+		internal static bool toggleDropdown(ref float y, float w, bool value, string label, string[] options, ref int styleIndex, string tooltip = null)
 		{
 			Color noColor = default;
 
 			Color noSecondary = default;
 
 			bool[] noSelection = null;
-			return Widgets.drawToggleInline(ref y, w, ref value, label, null, ref noColor, null, ref noSecondary, options, ref styleIndex, ref noSelection, false, tooltip);
+			return Widgets.toggleInline(ref y, w, ref value, label, null, ref noColor, null, ref noSecondary, options, ref styleIndex, ref noSelection, false, tooltip);
 		}
 
-		internal static bool drawToggleMultiSelectColor(ref float y, float w, bool value, string label, string pickerId, ref Color color, string[] options, ref bool[] selected, string tooltip = null, bool requireOne = false, MultiSelectItemHint[] hints = null)
+		internal static bool toggleMultiSelectColor(ref float y, float w, bool value, string label, string pickerId, ref Color color, string[] options, ref bool[] selected, string tooltip = null, bool requireOne = false, OptionHint[] hints = null)
 		{
 			Color noSecondary = default;
 
 			int noStyle = 0;
-			return Widgets.drawToggleInline(ref y, w, ref value, label, pickerId, ref color, null, ref noSecondary, options, ref noStyle, ref selected, true, tooltip, requireOne, hints);
+			return Widgets.toggleInline(ref y, w, ref value, label, pickerId, ref color, null, ref noSecondary, options, ref noStyle, ref selected, true, tooltip, requireOne, hints);
 		}
 
-		internal static bool drawToggleMultiSelect(ref float y, float w, bool value, string label, string[] options, ref bool[] selected, string tooltip = null, bool requireOne = false, MultiSelectItemHint[] hints = null)
+		internal static bool toggleMultiSelect(ref float y, float w, bool value, string label, string[] options, ref bool[] selected, string tooltip = null, bool requireOne = false, OptionHint[] hints = null)
 		{
 			Color noColor = default;
 
 			Color noSecondary = default;
 
 			int noStyle = 0;
-			return Widgets.drawToggleInline(ref y, w, ref value, label, null, ref noColor, null, ref noSecondary, options, ref noStyle, ref selected, true, tooltip, requireOne, hints);
+			return Widgets.toggleInline(ref y, w, ref value, label, null, ref noColor, null, ref noSecondary, options, ref noStyle, ref selected, true, tooltip, requireOne, hints);
+		}
+
+		internal static bool toggleDropdownColor(ref float y, float w, bool value, string label, string pickerId, ref Color color, string[] options, ref int styleIndex, string tooltip = null)
+		{
+			Color noSecondary = default;
+
+			bool[] noSelection = null;
+			return Widgets.toggleInline(ref y, w, ref value, label, pickerId, ref color, null, ref noSecondary, options, ref styleIndex, ref noSelection, false, tooltip);
+		}
+
+		internal static bool toggleDropdownColors(ref float y, float w, bool value, string label, string pickerId, ref Color color, string secondaryId, ref Color secondaryColor, string[] options, ref int styleIndex, string tooltip = null)
+		{
+			bool[] noSelection = null;
+			return Widgets.toggleInline(ref y, w, ref value, label, pickerId, ref color, secondaryId, ref secondaryColor, options, ref styleIndex, ref noSelection, false, tooltip);
 		}
 
 		private static int countSelected(bool[] selected)
@@ -101,20 +118,20 @@ namespace Trellis
 			return count;
 		}
 
-		private static BoldLabelEntry boldLabel(string label)
+		private static BoldEntry boldLabel(string label)
 		{
-			int currentVersion = Theme.layoutVersion;
-			if (Widgets.m_boldVersion != currentVersion)
+			int version = Theme.layoutVersion;
+			if (Widgets.m_boldVersion != version)
 			{
 				Widgets.kBoldLabels.Clear();
 
-				Widgets.m_boldVersion = currentVersion;
+				Widgets.m_boldVersion = version;
 			}
 
-			if (Widgets.kBoldLabels.TryGetValue(label, out BoldLabelEntry cached))
+			if (Widgets.kBoldLabels.TryGetValue(label, out BoldEntry cached))
 				return cached;
 
-			BoldLabelEntry entry;
+			BoldEntry entry;
 			entry.m_content = new GUIContent($"<b>{label}</b>");
 			entry.m_width = Theme.label.CalcSize(entry.m_content).x;
 			Widgets.kBoldLabels[label] = entry;
@@ -152,9 +169,9 @@ namespace Trellis
 			return render;
 		}
 
-		private static bool drawToggleCore(float baseX, float baseY, float w, bool value, string label, float reserveRight, string animId, string tooltip, bool disabled, out float rowH)
+		private static bool toggleCore(float baseX, float baseY, float w, bool value, string label, float reserveRight, string animId, string tooltip, bool disabled, out float rowH)
 		{
-			Rect boxRect = RectMath.create(baseX, baseY + Widgets.kToggleNudgeY, Widgets.kToggleSize, Widgets.kToggleSize);
+			Rect boxRect = RectMath.create(baseX, baseY + Widgets.kToggleY, Widgets.kToggleSize, Widgets.kToggleSize);
 
 			bool scopeDisabled = !Gui.enabled;
 
@@ -162,7 +179,7 @@ namespace Trellis
 
 			Widgets.beginDisabled(disabled);
 
-			BoldLabelEntry labelEntry = Widgets.boldLabel(label);
+			BoldEntry labelEntry = Widgets.boldLabel(label);
 
 			GUIContent labelContent = labelEntry.m_content;
 
@@ -172,14 +189,14 @@ namespace Trellis
 
 			bool wraps = labelWidth > maxW || label.IndexOf('\n') >= 0;
 
-			GUIStyle labelStyle = wraps ? Theme.toggleLabelWrap : Theme.toggleLabel;
+			GUIStyle labelStyle = wraps ? Theme.toggleWrap : Theme.toggleLabel;
 
 			float labelW = wraps ? FastMath.min(labelWidth, maxW) : labelWidth;
 
 			float labelH = wraps ? UiText.measuredHeight(labelStyle, label, labelContent, labelW) : Widgets.kToggleSize;
 			rowH = FastMath.max(Widgets.kToggleSize, labelH);
 
-			Rect labelRect = RectMath.create(baseX + Widgets.kToggleSize + Widgets.kToggleGap, baseY + Widgets.kToggleNudgeY, labelW, labelH);
+			Rect labelRect = RectMath.create(baseX + Widgets.kToggleSize + Widgets.kToggleGap, baseY + Widgets.kToggleY, labelW, labelH);
 
 			Rect clickRect = RectMath.create(baseX, baseY, Widgets.kToggleSize + Widgets.kToggleGap + labelW, rowH);
 
@@ -188,7 +205,7 @@ namespace Trellis
 			if (!blocked)
 				MenuHost.hoverTooltip(clickRect, tooltip);
 
-			GUIStyle drawStyle = rowHovered ? (wraps ? Theme.toggleLabelWrapHover : Theme.toggleLabelHover) : labelStyle;
+			GUIStyle drawStyle = rowHovered ? (wraps ? Theme.wrapHover : Theme.toggleHover) : labelStyle;
 
 			MenuAnimation.drawCheckbox(boxRect, value, rowHovered, animId ?? Widgets.widgetId("tgl", label));
 
@@ -197,31 +214,17 @@ namespace Trellis
 			if (rowHovered && MenuHost.mouseDown0)
 			{
 				value = !value;
-				UiLog.debug($"[Widgets.drawToggleCore] {label} = {(value ? "ON" : "OFF")}");
+				UiLog.debug($"[Widgets.toggleCore] {label} = {(value ? "ON" : "OFF")}");
 			}
 
 			Widgets.endDisabled();
 			return value;
 		}
 
-		internal static bool drawToggleDropdownColor(ref float y, float w, bool value, string label, string pickerId, ref Color color, string[] options, ref int styleIndex, string tooltip = null)
-		{
-			Color noSecondary = default;
-
-			bool[] noSelection = null;
-			return Widgets.drawToggleInline(ref y, w, ref value, label, pickerId, ref color, null, ref noSecondary, options, ref styleIndex, ref noSelection, false, tooltip);
-		}
-
-		internal static bool drawToggleDropdownColorPair(ref float y, float w, bool value, string label, string pickerId, ref Color color, string secondaryId, ref Color secondaryColor, string[] options, ref int styleIndex, string tooltip = null)
-		{
-			bool[] noSelection = null;
-			return Widgets.drawToggleInline(ref y, w, ref value, label, pickerId, ref color, secondaryId, ref secondaryColor, options, ref styleIndex, ref noSelection, false, tooltip);
-		}
-
-		private static bool drawToggleInline(ref float y, float w, ref bool value, string label, string pickerId, ref Color color, string secondaryId, ref Color secondaryColor, string[] options, ref int styleIndex, ref bool[] selected, bool multiSelect, string tooltip, bool requireOne = false, MultiSelectItemHint[] hints = null)
+		private static bool toggleInline(ref float y, float w, ref bool value, string label, string pickerId, ref Color color, string secondaryId, ref Color secondaryColor, string[] options, ref int styleIndex, ref bool[] selected, bool multiSelect, string tooltip, bool requireOne = false, OptionHint[] hints = null)
 		{
 			// open the row before reading the block offset since a revealing row rebases it
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kToggle, label);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kToggle, label);
 
 			float offsetX = MenuHost.m_blockOffset.x;
 
@@ -241,7 +244,7 @@ namespace Trellis
 
 			float swatchGap = colored ? kInlineGap : 0f;
 
-			float buttonW = FastMath.clamp(Widgets.measureOptions(options), MenuHost.kDropdownMaxW, w * DropdownLayout.kInlineShare);
+			float buttonW = FastMath.clamp(Widgets.measureOptions(options), MenuHost.kDropdownW, w * DropdownLayout.kInlineShare);
 
 			bool render = Widgets.inlineReveal(label, value, out float reveal);
 
@@ -250,7 +253,8 @@ namespace Trellis
 			float preY = y;
 
 			value = Widgets.drawToggle(ref y, w, value, label, reserveRight, tooltip);
-			if (multiSelect && requireOne && value)
+			bool pinned = multiSelect && requireOne && value;
+			if (pinned)
 				Widgets.keepOne(selected);
 
 			if (!render)
@@ -269,10 +273,10 @@ namespace Trellis
 			if (multiSelect)
 			{
 				string id = Widgets.widgetId("msi", label);
-				if (!value && Widgets.m_multiSelectId == id)
-					Widgets.closeMultiSelect();
+				if (!value && Widgets.m_multiId == id)
+					Widgets.closeMulti();
 
-				Widgets.multiSelectButton(buttonRect, id, anchorX, preY, buttonW, options, selected, requireOne, hints);
+				Widgets.multiButton(buttonRect, id, anchorX, preY, buttonW, options, selected, requireOne, hints);
 			}
 			else
 			{

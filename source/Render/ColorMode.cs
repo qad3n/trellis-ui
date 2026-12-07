@@ -1,6 +1,6 @@
 ﻿namespace Trellis
 {
-	internal enum GuiColorMode
+	internal enum ColorMode
 	{
 		Auto,
 		Off,

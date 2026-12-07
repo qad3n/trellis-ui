@@ -5,7 +5,7 @@ namespace Trellis
 {
 	internal static class LayoutMath
 	{
-		internal static int hitIndex(float mouseY, float originY, float itemHeight) => FastMath.floorToInt((mouseY - originY) / itemHeight);
+		internal static int hitIndex(float mouseY, float originY, float itemHeight) => FastMath.floorInt((mouseY - originY) / itemHeight);
 
 		internal static int firstBelow(List<float> bounds, float top)
 		{
@@ -86,17 +86,19 @@ namespace Trellis
 
 		internal static void snapWindow(ref float winX, ref float winY, ref float winW, ref float winH, float minW, float minH)
 		{
-			winX = Gui.snapValue(winX);
+			winX = Gui.snap(winX);
 
-			winY = Gui.snapValue(winY);
+			winY = Gui.snap(winY);
 
-			winW = FastMath.max(minW, Gui.snapValue(winW));
+			winW = FastMath.max(minW, Gui.snap(winW));
 
-			winH = FastMath.max(minH, Gui.snapValue(winH));
+			winH = FastMath.max(minH, Gui.snap(winH));
 		}
 
 		internal static float scrollMax(float contentHeight, float viewHeight) => FastMath.max(0f, contentHeight - viewHeight);
-		internal static int scaleFont(int baseSize, float scale, int minPixels = 1) => FastMath.max(minPixels, FastMath.roundToInt(baseSize * scale));
+		internal static int scaleFont(int baseSize, float scale, int minPixels = 1) => FastMath.max(minPixels, FastMath.roundInt(baseSize * scale));
+
+		internal static Vector2 unscaleAt(float x, float y, float scale, float pivotX, float pivotY) => VectorMath.v2(pivotX + (x - pivotX) / scale, pivotY + (y - pivotY) / scale);
 
 		// unity TRS and the multiply operator are interop invokes so expanded by hand
 		internal static Matrix4x4 scaleAt(in Matrix4x4 prev, float scale, float pivotX, float pivotY)
@@ -117,7 +119,7 @@ namespace Trellis
 
 		internal static Vector2 unscaleAt(Vector2 point, float scale, float pivotX, float pivotY) => VectorMath.v2(pivotX + (point.x - pivotX) / scale, pivotY + (point.y - pivotY) / scale);
 
-		internal static int columnCount(float availableWidth, float blockWidth, float gap, int maxColumns) => FastMath.min(maxColumns, FastMath.max(1, FastMath.floorToInt((availableWidth + gap) / (blockWidth + gap))));
+		internal static int columnCount(float availableWidth, float blockWidth, float gap, int maxColumns) => FastMath.min(maxColumns, FastMath.max(1, FastMath.floorInt((availableWidth + gap) / (blockWidth + gap))));
 		internal static float edgeFade(float distance, float edgeStart, float aaWidth) => FastMath.clamp01(1f - (distance - edgeStart) / aaWidth);
 
 		internal static float snapDown(float value, float step)

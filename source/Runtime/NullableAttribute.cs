@@ -1,6 +1,6 @@
-namespace System.Runtime.CompilerServices
+﻿namespace System.Runtime.CompilerServices
 {
-	// unity 6 interop embeds its own copy and two referenced copies leave the compiler with neither, a source copy wins
+	// unity 6 interop embeds its own copy and two referenced copies leave the compiler with neither so a source copy wins
 	[AttributeUsage(AttributeTargets.Class | AttributeTargets.Event | AttributeTargets.Field | AttributeTargets.GenericParameter | AttributeTargets.Parameter | AttributeTargets.Property | AttributeTargets.ReturnValue)]
 	internal sealed class NullableAttribute : Attribute
 	{

@@ -4,6 +4,13 @@ namespace Trellis
 {
 	internal readonly struct BoxMetrics
 	{
+		private static class Arc
+		{
+			internal const float kMinPx = 3f;
+			// a ring with no inner curve fills its corner pixel solid
+			internal const float kMinInner = 2f;
+		}
+
 		internal readonly Rect m_outer;
 		internal readonly float m_border;
 		internal readonly float m_radius;
@@ -22,7 +29,7 @@ namespace Trellis
 		// a border that isnt whole device pixels reads thicker at the corners
 		internal static BoxMetrics measure(Rect rect, float radius, float borderWidth)
 		{
-			Rect snapped = Gui.snapRect(rect);
+			Rect snapped = Gui.snap(rect);
 
 			float half = FastMath.max(0f, FastMath.min(RectMath.w(snapped), RectMath.h(snapped)) * 0.5f);
 
@@ -37,15 +44,8 @@ namespace Trellis
 		{
 			float pixel = Gui.devicePixel;
 
-			float floor = FastMath.max(Arc.kMinPx * pixel, border > 0f ? border + Arc.kMinInnerPx * pixel : 0f);
+			float floor = FastMath.max(Arc.kMinPx * pixel, border > 0f ? border + Arc.kMinInner * pixel : 0f);
 			return FastMath.max(Gui.snapThickness(radius), floor);
-		}
-
-		private static class Arc
-		{
-			internal const float kMinPx = 3f;
-			// a ring with no inner curve fills its corner pixel solid
-			internal const float kMinInnerPx = 2f;
 		}
 	}
 }

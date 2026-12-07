@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Trellis
 {
-	// the whole host contract in one place, bound once before the first OnGUI
+	// the whole host contract in one place bound once before the first OnGUI
 	internal static class Host
 	{
 		// a null sink is ignored so a host only fills what it has
@@ -26,8 +26,8 @@ namespace Trellis
 			internal SafeDefault m_sliderDefault;
 			internal Func<bool> m_inputClaimed;
 			internal Func<KeyChord, string> m_keyConflict;
-			internal int m_nameMarkupLimit;
-			internal int m_nameVisibleLimit;
+			internal int m_markupLimit;
+			internal int m_visibleLimit;
 			internal BadgeRow[] m_badges;
 			internal BadgeGroup[] m_badgeGroups;
 			internal NotifyLevel[] m_levels;
@@ -62,10 +62,10 @@ namespace Trellis
 			SliderGuard.m_flush = host.m_sliderFlush;
 			SliderGuard.m_release = host.m_sliderRelease;
 			SliderGuard.m_noteUnsafe = host.m_sliderUnsafe;
-			SliderGuard.m_safeDefault = host.m_sliderDefault;
+			SliderGuard.m_default = host.m_sliderDefault;
 
-			if (host.m_nameMarkupLimit > 0 && host.m_nameVisibleLimit > 0)
-				RichText.nameLimits(host.m_nameMarkupLimit, host.m_nameVisibleLimit);
+			if (host.m_markupLimit > 0 && host.m_visibleLimit > 0)
+				RichText.nameLimits(host.m_markupLimit, host.m_visibleLimit);
 
 			if (host.m_badges != null)
 				Badges.rows(host.m_badges, host.m_badgeGroups);

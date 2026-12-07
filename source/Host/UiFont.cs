@@ -9,9 +9,8 @@ namespace Trellis
 		internal static Func<Font> m_load;
 		internal static Func<Font> m_resolved;
 
+		internal static Font resolved => UiFont.m_resolved?.Invoke();
 		// null falls back to the imgui default font
 		internal static Font load() => UiFont.m_load?.Invoke();
-
-		internal static Font resolved => UiFont.m_resolved?.Invoke();
 	}
 }

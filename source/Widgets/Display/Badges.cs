@@ -5,9 +5,15 @@ using UnityEngine;
 
 namespace Trellis
 {
-	// chips the host fills with its own badge rows, drawn right to left in a header or a row
+	// chips the host fills with its own badge rows drawn right to left in a header or a row
 	internal static class Badges
 	{
+		private struct CachedMarkup
+		{
+			internal string m_hex;
+			internal string m_text;
+		}
+
 		internal const float kHeight = 18f;
 		internal const float kGap = ThemeConstants.Space.kSnug;
 		private const float kTextPad = 14f;
@@ -20,12 +26,6 @@ namespace Trellis
 		private static BadgeGroup[] m_groups = Array.Empty<BadgeGroup>();
 		private static string[,] m_labels = new string[0, 0];
 		private static CachedMarkup[,] m_markups = new CachedMarkup[0, 0];
-
-		private struct CachedMarkup
-		{
-			internal string m_hex;
-			internal string m_text;
-		}
 
 		internal static void rows(BadgeRow[] rows, BadgeGroup[] groups)
 		{
@@ -82,7 +82,7 @@ namespace Trellis
 			return rightAligned ? drawX - Badges.kGap : drawX + width + Badges.kGap;
 		}
 
-		// the row ends at rightX and grows leftwards, so the last badge sits furthest out
+		// the row ends at rightX and grows leftwards so the last badge sits furthest out
 		internal static float drawRow<TBadge>(float rightX, float y, List<TBadge> badges, int extra = 0) where TBadge : unmanaged, Enum
 		{
 			float x = rightX;
@@ -107,10 +107,12 @@ namespace Trellis
 				case BadgeStyle.Grouped:
 					Badges.appendGrouped(segments, badges, extra);
 					break;
+
 				case BadgeStyle.Codes:
 					if (badges.Count > 0)
 						segments.Add(Badges.codesMarkup(badges, extra));
 					break;
+
 				default:
 					Badges.appendMarkup(segments, badges, extra);
 					break;
@@ -118,7 +120,7 @@ namespace Trellis
 		}
 
 		// the title reflows to whatever room the chips leave
-		internal static void drawPopupHeader<TBadge>(Rect popupRect, float headerH, float pad, float accentH, string title, GUIStyle titleStyle, List<TBadge> badges, int extra = 0) where TBadge : unmanaged, Enum
+		internal static void drawHeader<TBadge>(Rect popupRect, float headerH, float pad, float accentH, string title, GUIStyle titleStyle, List<TBadge> badges, int extra = 0) where TBadge : unmanaged, Enum
 		{
 			Rect headerRect = UiAt.popupBand(popupRect, headerH, accentH);
 
@@ -130,7 +132,7 @@ namespace Trellis
 		}
 
 		// a raw texture fill stayed unsnapped while the shader border snapped
-		internal static void drawChip(Rect rect, Color color) => Theme.drawRoundedBox(rect, ColorMath.shade(color, ThemeConstants.Chrome.kChipShade), ColorMath.rgba(0f, 0f, 0f, ThemeConstants.Chrome.kChipBorderAlpha), Theme.controlR, Theme.borderWidth);
+		internal static void drawChip(Rect rect, Color color) => Theme.drawBox(rect, ColorMath.shade(color, ThemeConstants.Chrome.kChipShade), ColorMath.rgba(0f, 0f, 0f, ThemeConstants.Chrome.kChipBorder), Theme.controlR, Theme.borderWidth);
 
 		private static bool known(int badge) => badge >= 0 && badge < Badges.m_rows.Length;
 		private static BadgeRow row(int badge) => Badges.known(badge) ? Badges.m_rows[badge] : default;
@@ -170,7 +172,8 @@ namespace Trellis
 			for (int i = start; i < badges.Count; i++)
 			{
 				int badge = MenuHost.key(badges[i]);
-				if (i > start && (group == BadgeGroup.kNone || Badges.row(badge).m_group != group))
+				bool other = i > start && (group == BadgeGroup.kNone || Badges.row(badge).m_group != group);
+				if (other)
 					continue;
 
 				if (i > start)

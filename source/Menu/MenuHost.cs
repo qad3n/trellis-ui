@@ -1,17 +1,20 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
-using static Trellis.Widgets;
 
 namespace Trellis
 {
 	internal static partial class MenuHost
 	{
-		private const int kDefaultWinH = 750;
-		private const int kDefaultWinW = 850;
-		private const int kDefaultWinX = 50;
-		private const int kDefaultWinY = 50;
-		private const float kTitleBarH = 32f;
+		private static class Defaults
+		{
+			internal const int kH = 750;
+			internal const int kW = 850;
+			internal const int kX = 50;
+			internal const int kY = 50;
+		}
+
+		private const float kTitleH = 32f;
 		private const float kAccentThickness = 2f;
 		private const float kEdgeSize = WindowChrome.kEdgeSize;
 		private const float kMinTitle = 80f;
@@ -19,7 +22,7 @@ namespace Trellis
 		private const float kTabH = 32f;
 		private const float kTabGap = 2f;
 		private const float kTabsTop = 4f;
-		private const float kAccentInsetY = 4f;
+		private const float kAccentY = 4f;
 		private const float kAccentW = 3f;
 		private const float kMinW = 850f;
 		private const float kMinH = 750f;
@@ -33,8 +36,8 @@ namespace Trellis
 		internal const float kBaseWidth = Gui.kDesignWidth;
 		internal const float kSwatchW = 30f;
 		internal const float kLabelW = 125f;
-		internal const float kDropdownMaxW = 120f;
-		internal const float kDropdownItemH = 24f;
+		internal const float kDropdownW = 120f;
+		internal const float kItemH = 24f;
 		internal const float kFieldH = 24f;
 		private const float kNotifySeconds = 5f;
 		private const string kSwitchKey = "tab";
@@ -52,16 +55,16 @@ namespace Trellis
 		private static Func<KeyCode, bool> m_toggleKey;
 
 		[Config]
-		internal static float winW = MenuHost.kDefaultWinW;
+		internal static float winW = MenuHost.Defaults.kW;
 
 		[Config]
-		internal static float winH = MenuHost.kDefaultWinH;
+		internal static float winH = MenuHost.Defaults.kH;
 
 		internal static bool m_visible;
 		private static MotionValue m_windowLight;
-		private static float m_winX = MenuHost.kDefaultWinX;
-		private static float m_winY = MenuHost.kDefaultWinY;
-		private static WindowDragState m_drag;
+		private static float m_winX = MenuHost.Defaults.kX;
+		private static float m_winY = MenuHost.Defaults.kY;
+		private static WindowDrag m_drag;
 		private static float m_cachedScale;
 		private static float m_scaleWidth = -1f;
 		private static float m_scaleDpi = -1f;
@@ -71,7 +74,6 @@ namespace Trellis
 
 		internal static float dpiScale { get => Gui.DpiScale; set => MenuHost.setDpi(value); }
 
-		private static float displayFade => Fade.frame(ref MenuHost.m_windowLight, MenuHost.m_visible, MotionMath.extent(MenuHost.winW, MenuHost.winH), AnimationConfig.windowEnabled);
 		internal static bool windowShown => MenuHost.m_visible || !Fade.dark(MenuHost.m_windowLight);
 		internal static float designW => MenuHost.kBaseWidth / FastMath.max(MenuHost.dpiScale, MenuHost.kMinDpi);
 		internal static float designH => Gui.screenHeight / Gui.designScale();
@@ -80,10 +82,9 @@ namespace Trellis
 		internal static Vector2 mousePosition { get; set; }
 		internal static Vector2 scrollMouse { get; set; }
 
-		private static bool layeredPopup => MenuHost.m_popupActive || Widgets.menuDropdownLayered || Widgets.m_multiSelectId != null || ColorPicker.popupOpen;
-
-		internal static bool popupShown => MenuHost.m_popupActive || Widgets.menuDropdownOpen || Widgets.m_multiSelectId != null || ColorPicker.popupOpen || MenuHost.hostOpen();
-
+		internal static bool popupShown => MenuHost.m_popupActive || Widgets.dropdownOpen || Widgets.m_multiId != null || ColorPicker.popupOpen || MenuHost.popupOpen();
+		private static float displayFade => Fade.frame(ref MenuHost.m_windowLight, MenuHost.m_visible, MotionMath.extent(MenuHost.winW, MenuHost.winH), AnimationConfig.windowEnabled);
+		private static bool layeredPopup => MenuHost.m_popupActive || Widgets.menuLayered || Widgets.m_multiId != null || ColorPicker.popupOpen;
 		private static Rect windowRect => RectMath.create(MenuHost.m_winX, MenuHost.m_winY, MenuHost.winW, MenuHost.winH);
 
 		// row order is the sidebar order so a tab index is a row index
@@ -108,20 +109,20 @@ namespace Trellis
 		// text fields let the menu key through so typing never eats the close
 		internal static void setToggle(Func<KeyCode, bool> togglesMenu) => MenuHost.m_toggleKey = togglesMenu;
 
-		internal static bool togglesMenu(KeyCode key) => MenuHost.m_toggleKey != null && MenuHost.m_toggleKey(key);
+		internal static bool toggles(KeyCode key) => MenuHost.m_toggleKey != null && MenuHost.m_toggleKey(key);
 
 		internal static bool toggle()
 		{
-			TextInputFocus.clear();
+			InputFocus.clear();
 
 			MenuHost.m_visible = !MenuHost.m_visible;
 			if (MenuHost.m_visible)
 			{
 				MenuHost.snapPopups();
-				MenuHost.onMenuOpened();
+				MenuHost.armCursor();
 			}
 			else
-				MenuHost.onMenuClosed();
+				MenuHost.saveCursor();
 
 			return MenuHost.m_visible;
 		}
@@ -157,7 +158,7 @@ namespace Trellis
 
 			Vector2 mouse = MenuHost.scaledMouse();
 
-			Rect titleHit = RectMath.create(MenuHost.m_winX + MenuHost.kEdgeSize, MenuHost.m_winY, MenuHost.winW - MenuHost.kEdgeSize * 2f, MenuHost.kTitleBarH);
+			Rect titleHit = RectMath.create(MenuHost.m_winX + MenuHost.kEdgeSize, MenuHost.m_winY, MenuHost.winW - MenuHost.kEdgeSize * 2f, MenuHost.kTitleH);
 			MenuHost.m_drag.update(mouse, MenuHost.windowRect, titleHit, ColorPicker.popupContains(mouse));
 
 			if (MenuHost.m_drag.m_dragging)
@@ -190,7 +191,8 @@ namespace Trellis
 			EventType eventType = Event.current.type;
 			if (eventType == EventType.MouseMove)
 				return;
-			if (MenuHost.m_drag.active && eventType != EventType.Layout && eventType != EventType.Repaint)
+			bool dragging = MenuHost.m_drag.active && eventType != EventType.Layout && eventType != EventType.Repaint;
+			if (dragging)
 				return;
 
 			Theme.init();
@@ -233,7 +235,7 @@ namespace Trellis
 				Gui.color = prevColor;
 				Gui.matrix = prevMatrix;
 
-				TextInputFocus.endFrame();
+				InputFocus.endFrame();
 
 				MenuAnimation.endFrame();
 			}
@@ -249,12 +251,12 @@ namespace Trellis
 		// a tab strip inside a host popup closes only these or it would close the popup it sits in
 		internal static void closeFloats()
 		{
-			TextInputFocus.clear();
+			InputFocus.clear();
 
-			Widgets.snapCloseDropdown();
-			Widgets.snapCloseMultiSelect();
+			Widgets.snapDropdown();
+			Widgets.snapMulti();
 			Widgets.closeKeybind();
-			Widgets.closeSliderEdit();
+			Widgets.closeEdit();
 
 			ColorPicker.snapClose();
 		}
@@ -266,23 +268,35 @@ namespace Trellis
 
 			MenuHost.m_drag.end();
 
-			TextInputFocus.clear();
+			InputFocus.clear();
 
 			MenuHost.snapPopups();
 
 			MenuAnimation.reset();
 
-			MenuWindowBackground.cleanup();
+			Backdrop.cleanup();
 
 			MenuHost.restoreInput();
+		}
+
+		internal static void selectTab(int index)
+		{
+			bool ignored = index < 0 || index >= MenuHost.m_tabs.Length || index == MenuHost.m_activeTab;
+			if (ignored)
+				return;
+
+			MenuAnimation.noteSwitch(MenuHost.kSwitchKey, MenuHost.m_activeTab, index);
+
+			MenuHost.m_activeTab = index;
+			MenuHost.closePopups();
 		}
 
 		// a widget that throws mid draw leaves scroll views and groups half wound
 		private static void noteFailure(Exception ex)
 		{
-			UiLog.logException("MenuHost.draw", ex);
+			UiLog.exception("MenuHost.draw", ex);
 
-			TextInputFocus.clear();
+			InputFocus.clear();
 
 			MenuHost.snapPopups();
 
@@ -301,7 +315,7 @@ namespace Trellis
 			MenuHost.snapPopup();
 		}
 
-		private static bool hostOpen()
+		private static bool popupOpen()
 		{
 			foreach (PopupRow popup in MenuHost.kPopups)
 			{
@@ -316,8 +330,8 @@ namespace Trellis
 			bool repaint = Gui.repainting;
 
 			Rect winRect = MenuHost.windowRect;
-			Theme.drawImageBg(winRect);
-			Theme.drawTitleBand(winRect, MenuHost.kTitleBarH, MenuHost.kAccentThickness, Theme.dragTint(MenuAnimation.hoverProgress(MenuHost.kTintKey, MenuHost.m_drag.m_dragging)));
+			Theme.drawBackdrop(winRect);
+			Theme.drawTitle(winRect, MenuHost.kTitleH, MenuHost.kAccentThickness, Theme.dragTint(MenuAnimation.hoverProgress(MenuHost.kTintKey, MenuHost.m_drag.m_dragging)));
 
 			MenuHost.m_frameTooltip = default;
 
@@ -327,9 +341,10 @@ namespace Trellis
 				MenuHost.drawEdges(highlightEdges);
 			}
 
-			Gui.label(RectMath.create(MenuHost.m_winX + MenuHost.kPad + 2f, MenuHost.m_winY + 6f, MenuHost.winW - MenuHost.kPad * 2f, MenuHost.kTitleBarH), MenuHost.m_title, Theme.title);
+			const float kTitleTop = 6f;
+			Gui.label(RectMath.create(MenuHost.m_winX + MenuHost.kPad + 2f, MenuHost.m_winY + kTitleTop, MenuHost.winW - MenuHost.kPad * 2f, MenuHost.kTitleH), MenuHost.m_title, Theme.title);
 
-			UiText.fittedLabel(RectMath.create(MenuHost.m_winX + MenuHost.kPad, MenuHost.m_winY, MenuHost.winW - MenuHost.kPad * 2f - 2f, MenuHost.kTitleBarH - MenuHost.kAccentThickness), MenuHost.m_meta, Theme.label, TextAnchor.MiddleRight);
+			UiText.fittedLabel(RectMath.create(MenuHost.m_winX + MenuHost.kPad, MenuHost.m_winY, MenuHost.winW - MenuHost.kPad * 2f - 2f, MenuHost.kTitleH - MenuHost.kAccentThickness), MenuHost.m_meta, Theme.label, TextAnchor.MiddleRight);
 
 			if (MenuHost.m_tabs.Length == 0)
 			{
@@ -338,13 +353,15 @@ namespace Trellis
 				return;
 			}
 
-			float tabTop = MenuHost.m_winY + MenuHost.kTitleBarH + MenuHost.kPad;
+			float tabTop = MenuHost.m_winY + MenuHost.kTitleH + MenuHost.kPad;
 
-			float contentH = MenuHost.winH - MenuHost.kTitleBarH - MenuHost.kPad * 1.5f;
+			const float kRowPads = 1.5f;
+			float contentH = MenuHost.winH - MenuHost.kTitleH - MenuHost.kPad * kRowPads;
 
 			float contentLeft = MenuHost.m_winX + MenuHost.kTabW + MenuHost.kPad * 2f;
 
-			float contentW = MenuHost.winW - MenuHost.kTabW - MenuHost.kPad * 3f;
+			const float kColumnPads = 3f;
+			float contentW = MenuHost.winW - MenuHost.kTabW - MenuHost.kPad * kColumnPads;
 
 			float panelLeft = contentLeft - MenuHost.kPad / 2f;
 
@@ -368,7 +385,7 @@ namespace Trellis
 			ColorPicker.readPopup(viewRect, MenuHost.m_tabScroll[tabIndex].m_position);
 
 			Widgets.readDropdown(viewRect, MenuHost.m_tabScroll[tabIndex].m_position);
-			Widgets.readMultiSelect(viewRect, MenuHost.m_tabScroll[tabIndex].m_position);
+			Widgets.readMulti(viewRect, MenuHost.m_tabScroll[tabIndex].m_position);
 
 			foreach (PopupRow popup in MenuHost.kPopups)
 				popup.m_dismiss?.Invoke(viewRect, MenuHost.m_tabScroll[tabIndex].m_position);
@@ -377,10 +394,10 @@ namespace Trellis
 
 			bool layered = MenuHost.layeredPopup;
 
-			bool popupOpen = layered || MenuHost.hostOpen();
+			bool popupOpen = layered || MenuHost.popupOpen();
 
 			if (layered)
-				MenuHost.consumeMouseDown0();
+				MenuHost.consumeDown0();
 
 			MenuHost.drawTabs(tabTop, contentH);
 
@@ -392,13 +409,13 @@ namespace Trellis
 			Gui.color = ColorMath.shade(undimmed, dimFactor);
 
 			Rect panelRect = RectMath.create(panelLeft, tabTop, panelWidth, contentH);
-			Theme.drawPanelBg(panelRect);
+			Theme.drawPanel(panelRect);
 
-			int outgoingTab = MenuAnimation.outgoingValue(MenuHost.kSwitchKey);
+			int outgoingTab = MenuAnimation.outgoing(MenuHost.kSwitchKey);
 
 			bool outgoing = outgoingTab >= 0 && outgoingTab != tabIndex && outgoingTab < MenuHost.m_tabs.Length;
 			if (outgoing)
-				MenuHost.drawOldHeader(gridLeft, headerY, headerW, outgoingTab);
+				MenuHost.oldHeader(gridLeft, headerY, headerW, outgoingTab);
 
 			using (MenuAnimation.beginSwitch(MenuHost.kSwitchKey))
 				MenuHost.drawHeader(tabIndex, gridLeft, headerY, headerW);
@@ -412,7 +429,8 @@ namespace Trellis
 			float maxScroll = LayoutMath.scrollMax(virtualH, RectMath.h(viewRect));
 
 			// unity scroll view eats an unused wheel event and moves on its own
-			if (Event.current.type == EventType.ScrollWheel && (popupOpen || RectMath.contains(viewRect, MenuHost.mousePosition)))
+			bool wheel = Event.current.type == EventType.ScrollWheel && (popupOpen || RectMath.contains(viewRect, MenuHost.mousePosition));
+			if (wheel)
 				Event.current.Use();
 
 			Widgets.easeScroll(ref MenuHost.m_tabScroll[tabIndex], maxScroll);
@@ -422,11 +440,12 @@ namespace Trellis
 			bool mouseIn = RectMath.contains(viewRect, MenuHost.mousePosition);
 			MenuHost.scrollMouse = (popupOpen || !mouseIn) ? MenuHost.kOffscreenMouse : VectorMath.v2(MenuHost.mousePosition.x - RectMath.x(viewRect) + scrollPosition.x, MenuHost.mousePosition.y - RectMath.y(viewRect) + scrollPosition.y);
 
-			if (!popupOpen && maxScroll > 0f && MenuHost.rawMouseDown0)
+			bool pressed = !popupOpen && maxScroll > 0f && MenuHost.rawDown0;
+			if (pressed)
 			{
 				Rect scrollHit = RectMath.create(RectMath.xMax(viewRect) - MenuHost.kScrollReserve, RectMath.y(viewRect), MenuHost.kScrollReserve, RectMath.h(viewRect));
 				if (RectMath.contains(scrollHit, MenuHost.mousePosition))
-					MenuHost.consumeMouseDown0();
+					MenuHost.consumeDown0();
 			}
 
 			if (outgoing)
@@ -434,10 +453,10 @@ namespace Trellis
 				float outgoingH = MenuHost.headerHeight(outgoingTab);
 
 				Rect outgoingRect = RectMath.create(gridLeft, headerY + outgoingH, gridWidth, panelBottom - MenuHost.kContentMargin - (headerY + outgoingH));
-				MenuHost.drawOldContent(outgoingRect, outgoingTab);
+				MenuHost.oldContent(outgoingRect, outgoingTab);
 			}
 
-			Vector2 scrollResult = Gui.beginScrollView(viewRect, scrollPosition, virtualRect);
+			Vector2 scrollResult = Gui.beginScroll(viewRect, scrollPosition, virtualRect);
 
 			bool freezeContent = popupOpen && !Gui.repainting;
 			if (freezeContent)
@@ -445,13 +464,15 @@ namespace Trellis
 
 			MenuAnimation.setContent(VectorMath.v2(RectMath.x(viewRect) - scrollPosition.x, RectMath.y(viewRect) - scrollPosition.y), RectMath.w(viewRect));
 			using (MenuHost.beginViewport(scrollPosition.y, scrollPosition.y + RectMath.h(viewRect), !popupOpen))
-			using (MenuAnimation.beginSwitch(MenuHost.kSwitchKey))
-				MenuHost.m_contentHeights[tabIndex] = MenuHost.m_tabs[tabIndex].m_draw(itemW, RectMath.h(viewRect));
+			{
+				using (MenuAnimation.beginSwitch(MenuHost.kSwitchKey))
+					MenuHost.m_contentHeights[tabIndex] = MenuHost.m_tabs[tabIndex].m_draw(itemW, RectMath.h(viewRect));
+			}
 
 			if (freezeContent)
 				Gui.enabled = true;
 
-			Gui.endScrollView();
+			Gui.endScroll();
 
 			Widgets.syncDrag(ref MenuHost.m_tabScroll[tabIndex], scrollResult.y);
 
@@ -461,27 +482,27 @@ namespace Trellis
 
 			float scrollX = RectMath.xMax(viewRect) - MenuHost.kScrollThickness;
 			if (Widgets.scrollbarVisible(ref MenuHost.m_tabScroll[tabIndex], maxScroll))
-				Widgets.drawScrollbarAt(scrollX, RectMath.y(viewRect), MenuHost.kScrollThickness, RectMath.h(viewRect), maxScroll, ref MenuHost.m_tabScroll[tabIndex], MenuHost.mousePosition, MenuHost.rawMouseDown0 && !popupOpen);
+				Widgets.scrollbarAt(scrollX, RectMath.y(viewRect), MenuHost.kScrollThickness, RectMath.h(viewRect), maxScroll, ref MenuHost.m_tabScroll[tabIndex], MenuHost.mousePosition, MenuHost.rawDown0 && !popupOpen);
 
 			scrollPosition = MenuHost.m_tabScroll[tabIndex].m_position;
 			MenuHost.drawFades(viewRect, itemW, scrollPosition.y, maxScroll);
 
 			Gui.color = undimmed;
 
-			Widgets.drawDropdownPopup(viewRect, scrollPosition);
-			Widgets.drawMultiSelectPopup(viewRect, scrollPosition);
+			Widgets.dropdownPopup(viewRect, scrollPosition);
+			Widgets.multiPopup(viewRect, scrollPosition);
 
-			MenuHost.drawHostPopups(viewRect, scrollPosition, false);
+			MenuHost.drawPopups(viewRect, scrollPosition, false);
 
 			ColorPicker.drawPopup(viewRect, scrollPosition);
 
-			MenuHost.drawHostPopups(viewRect, scrollPosition, true);
+			MenuHost.drawPopups(viewRect, scrollPosition, true);
 
 			MenuHost.drawTooltip();
 			MenuHost.drawPopup();
 		}
 
-		private static void drawHostPopups(Rect viewRect, Vector2 scrollPosition, bool abovePicker)
+		private static void drawPopups(Rect viewRect, Vector2 scrollPosition, bool abovePicker)
 		{
 			foreach (PopupRow popup in MenuHost.kPopups)
 			{
@@ -496,8 +517,8 @@ namespace Trellis
 			if (Widgets.m_dropdownAnim != null)
 				alpha = FastMath.max(alpha, MenuAnimation.alphaOf(Widgets.m_dropdownAnim));
 
-			if (Widgets.m_multiSelectAnim != null)
-				alpha = FastMath.max(alpha, MenuAnimation.alphaOf(Widgets.m_multiSelectAnim));
+			if (Widgets.m_multiAnim != null)
+				alpha = FastMath.max(alpha, MenuAnimation.alphaOf(Widgets.m_multiAnim));
 
 			string pickerId = ColorPicker.activeAnim;
 			if (pickerId != null)
@@ -511,7 +532,7 @@ namespace Trellis
 			return alpha;
 		}
 
-		private static void drawOldHeader(float x, float y, float w, int outIndex)
+		private static void oldHeader(float x, float y, float w, int outIndex)
 		{
 			try
 			{
@@ -520,11 +541,11 @@ namespace Trellis
 			}
 			catch (Exception ex)
 			{
-				UiLog.logException("MenuHost.drawOldHeader", ex);
+				UiLog.exception("MenuHost.oldHeader", ex);
 			}
 		}
 
-		private static void drawOldContent(Rect viewRect, int outIndex)
+		private static void oldContent(Rect viewRect, int outIndex)
 		{
 			int savedActive = MenuHost.m_activeTab;
 
@@ -537,20 +558,22 @@ namespace Trellis
 
 				Rect virtualRect = RectMath.create(0, 0, itemW, virtualH);
 
-				Vector2 outScroll = Gui.beginScrollView(viewRect, MenuHost.m_tabScroll[outIndex].m_position, virtualRect);
+				Vector2 outScroll = Gui.beginScroll(viewRect, MenuHost.m_tabScroll[outIndex].m_position, virtualRect);
 
 				float scrollY = MenuHost.m_tabScroll[outIndex].m_position.y;
 				using (MenuHost.beginViewport(scrollY, scrollY + RectMath.h(viewRect), !MenuHost.popupShown))
-				using (MenuAnimation.beginOutgoing(MenuHost.kSwitchKey))
-					MenuHost.m_tabs[outIndex].m_draw(itemW, RectMath.h(viewRect));
+				{
+					using (MenuAnimation.beginOutgoing(MenuHost.kSwitchKey))
+						MenuHost.m_tabs[outIndex].m_draw(itemW, RectMath.h(viewRect));
+				}
 
-				Gui.endScrollView();
+				Gui.endScroll();
 
 				Widgets.syncDrag(ref MenuHost.m_tabScroll[outIndex], outScroll.y);
 			}
 			catch (Exception ex)
 			{
-				UiLog.logException("MenuHost.drawOldContent", ex);
+				UiLog.exception("MenuHost.oldContent", ex);
 			}
 			finally
 			{
@@ -611,25 +634,13 @@ namespace Trellis
 		}
 
 		private static Rect fadeBand(Rect viewRect, float contentW, float y) => RectMath.create(RectMath.x(viewRect) - MenuHost.kContentMargin, y, contentW + MenuHost.kContentMargin * 2f, MenuHost.kFadeHeight);
-
-		internal static void selectTab(int index)
-		{
-			if (index < 0 || index >= MenuHost.m_tabs.Length || index == MenuHost.m_activeTab)
-				return;
-
-			MenuAnimation.noteSwitch(MenuHost.kSwitchKey, MenuHost.m_activeTab, index);
-
-			MenuHost.m_activeTab = index;
-			MenuHost.closePopups();
-		}
-
 		private static void drawHeader(int tab, float x, float y, float w) => MenuHost.m_tabs[tab].m_drawHeader?.Invoke(x, y, w);
-		private static float headerHeight(int tab) => MenuHost.m_tabs[tab].m_drawHeader != null ? Widgets.kSubTabBarH : 0f;
+		private static float headerHeight(int tab) => MenuHost.m_tabs[tab].m_drawHeader != null ? Widgets.kSubBar : 0f;
 
 		private static void drawTabs(float top, float availableH)
 		{
 			Rect sidebarRect = RectMath.create(MenuHost.m_winX + MenuHost.kPad / 2f, top, MenuHost.kTabW + MenuHost.kPad, availableH);
-			Theme.drawSidebarBg(sidebarRect);
+			Theme.drawSidebar(sidebarRect);
 
 			float groupX = MenuHost.m_winX + MenuHost.kPad;
 
@@ -659,7 +670,7 @@ namespace Trellis
 				y += MenuHost.kTabH + MenuHost.kTabGap;
 			}
 
-			Rect accentTarget = RectMath.create(0f, accentY + MenuHost.kAccentInsetY, MenuHost.kAccentW, MenuHost.kTabH - MenuHost.kAccentInsetY * 2f);
+			Rect accentTarget = RectMath.create(0f, accentY + MenuHost.kAccentY, MenuHost.kAccentW, MenuHost.kTabH - MenuHost.kAccentY * 2f);
 
 			MarkerFrame accent = MenuAnimation.displayedMarker(MenuHost.kIndicatorKey, accentTarget, groupMouse.y, false);
 			Widgets.drawMarker(accent, Theme.accentBar);

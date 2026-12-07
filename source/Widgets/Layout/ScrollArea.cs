@@ -15,7 +15,7 @@ namespace Trellis
 			internal const float kPanelInset = ThemeConstants.Space.kTight;
 		}
 
-		internal static ScrollRegion drawScrollRegion(Rect area, ref ScrollState state, float contentH, float barW, float gutter, float scrollSpeed, bool interactive, Action<ScrollRegion> drawContent, bool reserveBar = false)
+		internal static ScrollRegion scrollRegion(Rect area, ref ScrollState state, float contentH, float barW, float gutter, float scrollSpeed, bool interactive, Action<ScrollRegion> drawContent, bool reserveBar = false)
 		{
 			float scrollMax = LayoutMath.scrollMax(contentH, RectMath.h(area));
 
@@ -52,7 +52,7 @@ namespace Trellis
 			}
 			catch (Exception ex)
 			{
-				UiLog.logException("Widgets.drawScrollRegion", ex);
+				UiLog.exception("Widgets.scrollRegion", ex);
 			}
 			finally
 			{
@@ -86,7 +86,7 @@ namespace Trellis
 			}
 			catch (Exception ex)
 			{
-				UiLog.logException("Widgets.drawReveal", ex);
+				UiLog.exception("Widgets.drawReveal", ex);
 			}
 			finally
 			{

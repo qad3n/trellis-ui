@@ -7,28 +7,6 @@ namespace Trellis
 {
 	internal static class Notifications
 	{
-		private const float kDefaultMinRead = 1.5f;
-		private const int kMaxDigits = 9;
-
-		private static readonly List<Entry> kActive = new List<Entry>();
-		private static readonly Queue<Pending> kPending = new Queue<Pending>();
-		private static readonly object kLockObject = new object();
-
-		[Config]
-		internal static float NotifScale = 1f;
-
-		[Config]
-		internal static float NotifMinRead = Notifications.kDefaultMinRead;
-
-		[Config]
-		internal static bool NotifAnimations = true;
-
-		[Config]
-		internal static int NotifMaxVisible = Notifications.Capacity.kDefaultVisible;
-
-		private static NotifyLevel[] m_levels = Array.Empty<NotifyLevel>();
-		private static float m_cardExtent = MotionMath.extent(Layout.kNotifW, Layout.kNotifPadY * 2f);
-
 		internal static class Capacity
 		{
 			internal const int kDefaultVisible = 5;
@@ -47,9 +25,9 @@ namespace Trellis
 			internal const float kNotifW = 440f;
 			internal const float kNotifMargin = 16f;
 			internal const float kNotifGap = 6f;
-			internal const float kNotifPadX = 12f;
-			internal const float kNotifPadY = 10f;
-			internal const float kLeftBarW = 3f;
+			internal const float kPadX = 12f;
+			internal const float kPadY = 10f;
+			internal const float kBarW = 3f;
 			internal const float kHeaderGap = 3f;
 			internal const float kWashAlpha = 0.28f;
 			internal const float kShadowAlpha = 0.85f;
@@ -80,7 +58,7 @@ namespace Trellis
 			internal float m_spawnTime;
 			internal string m_header;
 			internal string m_body;
-			internal string m_rawMessage;
+			internal string m_message;
 			internal int m_level;
 			internal bool m_placed;
 			internal float m_duration;
@@ -94,6 +72,28 @@ namespace Trellis
 			internal readonly GUIContent m_shadowContent = new GUIContent();
 		}
 
+		private const float kMinRead = 1.5f;
+		private const int kMaxDigits = 9;
+
+		private static readonly List<Entry> kActive = new List<Entry>();
+		private static readonly Queue<Pending> kPending = new Queue<Pending>();
+		private static readonly object kLock = new object();
+
+		[Config]
+		internal static float NotifScale = 1f;
+
+		[Config]
+		internal static float NotifMinRead = Notifications.kMinRead;
+
+		[Config]
+		internal static bool NotifAnimations = true;
+
+		[Config]
+		internal static int NotifMaxVisible = Notifications.Capacity.kDefaultVisible;
+
+		private static NotifyLevel[] m_levels = Array.Empty<NotifyLevel>();
+		private static float m_cardExtent = MotionMath.extent(Layout.kNotifW, Layout.kPadY * 2f);
+
 		private static bool animate => Notifications.NotifAnimations && AnimationConfig.Enabled;
 		private static int maxVisible => FastMath.clamp(Notifications.NotifMaxVisible, Capacity.kMinVisible, Capacity.kMaxVisible);
 		private static float slideDistance => Layout.kNotifW + Layout.kNotifMargin + Layout.kEdgeClearance;
@@ -106,8 +106,8 @@ namespace Trellis
 			if (string.IsNullOrEmpty(message))
 				return;
 
-			lock (Notifications.kLockObject)
-				Notifications.enqueuePending(new Pending(level, tag, message, count));
+			lock (Notifications.kLock)
+				Notifications.enqueue(new Pending(level, tag, message, count));
 		}
 
 		internal static void onGUI()
@@ -152,13 +152,13 @@ namespace Trellis
 
 				float x = restX + slide * Notifications.slideDistance;
 
-				float textW = Layout.kNotifW - Layout.kNotifPadX * 2 - Layout.kLeftBarW;
+				float textW = Layout.kNotifW - Layout.kPadX * 2 - Layout.kBarW;
 
 				float headerH = UiText.measuredHeight(Theme.notifHeader, notif.m_header, notif.m_headerContent, textW);
 
 				float bodyH = UiText.measuredHeight(Theme.notifLabel, notif.m_body, notif.m_bodyContent, textW);
 
-				float notifH = Layout.kNotifPadY + headerH + Layout.kHeaderGap + bodyH + Layout.kNotifPadY;
+				float notifH = Layout.kPadY + headerH + Layout.kHeaderGap + bodyH + Layout.kPadY;
 
 				Notifications.m_cardExtent = MotionMath.extent(Layout.kNotifW, notifH);
 				if (notif.m_placed)
@@ -174,26 +174,26 @@ namespace Trellis
 
 					Rect inner = Theme.windowInner(boxRect);
 
-					float washX = RectMath.x(inner) + Layout.kLeftBarW;
+					float washX = RectMath.x(inner) + Layout.kBarW;
 
-					float washW = RectMath.w(inner) - Layout.kLeftBarW;
+					float washW = RectMath.w(inner) - Layout.kBarW;
 
-					float contentX = washX + Layout.kNotifPadX;
+					float contentX = washX + Layout.kPadX;
 
 					Gui.color = ColorMath.withAlpha(ColorMath.kWhite, alpha);
 
-					Theme.drawWindowBg(boxRect);
+					Theme.drawWindow(boxRect);
 
 					float pluck = notif.m_pluck.sampleLight();
 					if (pluck > 0f)
 						Notifications.drawPluck(boxRect, notif.m_level, pluck);
 
-					Theme.drawWindowRegion(boxRect, RectMath.create(washX, RectMath.y(inner), washW, RectMath.h(inner)), Notifications.levelFade(notif.m_level), ColorMath.withAlpha(ColorMath.kWhite, Layout.kWashAlpha));
-					Theme.drawWindowRegion(boxRect, RectMath.create(RectMath.x(inner), RectMath.y(inner), Layout.kLeftBarW, RectMath.h(inner)), Notifications.levelAccent(notif.m_level));
+					Theme.drawRegion(boxRect, RectMath.create(washX, RectMath.y(inner), washW, RectMath.h(inner)), Notifications.levelFade(notif.m_level), ColorMath.withAlpha(ColorMath.kWhite, Layout.kWashAlpha));
+					Theme.drawRegion(boxRect, RectMath.create(RectMath.x(inner), RectMath.y(inner), Layout.kBarW, RectMath.h(inner)), Notifications.levelAccent(notif.m_level));
 
-					Rect headerRect = RectMath.create(contentX, y + Layout.kNotifPadY, textW, headerH);
+					Rect headerRect = RectMath.create(contentX, y + Layout.kPadY, textW, headerH);
 
-					Rect bodyRect = RectMath.create(contentX, y + Layout.kNotifPadY + headerH + Layout.kHeaderGap, textW, bodyH);
+					Rect bodyRect = RectMath.create(contentX, y + Layout.kPadY + headerH + Layout.kHeaderGap, textW, bodyH);
 
 					Color shadowColor = ColorMath.rgba(0f, 0f, 0f, alpha * Layout.kShadowAlpha);
 					Gui.drawShadow(headerRect, notif.m_headerContent, Theme.notifHeader, shadowColor);
@@ -207,18 +207,18 @@ namespace Trellis
 				targetY += notifH + Layout.kNotifGap;
 			}
 			Gui.color = prevColor;
-			Gui.restoreGui(prevMatrix);
+			Gui.restore(prevMatrix);
 		}
 
 		internal static void cleanup()
 		{
 			Notifications.kActive.Clear();
 
-			lock (Notifications.kLockObject)
+			lock (Notifications.kLock)
 				Notifications.kPending.Clear();
 		}
 
-		private static void enqueuePending(in Pending entry)
+		private static void enqueue(in Pending entry)
 		{
 			if (Notifications.kPending.Count >= Capacity.kMaxPending)
 				Notifications.kPending.Dequeue();
@@ -229,7 +229,7 @@ namespace Trellis
 		private static void drainPending()
 		{
 			float time = Gui.unscaledTime;
-			lock (Notifications.kLockObject)
+			lock (Notifications.kLock)
 			{
 				while (Notifications.kPending.Count > 0)
 				{
@@ -262,7 +262,7 @@ namespace Trellis
 					{
 						m_spawnTime = time,
 						m_header = entry.m_tag,
-						m_rawMessage = entry.m_message,
+						m_message = entry.m_message,
 						m_level = entry.m_level,
 						m_duration = duration,
 						m_slide = MotionValue.at(1f),
@@ -283,7 +283,7 @@ namespace Trellis
 		{
 			for (int i = Notifications.kActive.Count - 1; i >= 0; i--)
 			{
-				if (Notifications.kActive[i].m_rawMessage == entry.m_message && Notifications.kActive[i].m_level == entry.m_level)
+				if (Notifications.kActive[i].m_message == entry.m_message && Notifications.kActive[i].m_level == entry.m_level)
 					return i;
 			}
 			return -1;
@@ -375,20 +375,23 @@ namespace Trellis
 			if (string.IsNullOrEmpty(message))
 				return message;
 
-			StringBuilder builder = new StringBuilder(message.Length + 32);
+			const int kSlack = 32;
+			StringBuilder builder = new StringBuilder(message.Length + kSlack);
 
 			int length = message.Length;
 
 			int i = 0;
 			while (i < length)
 			{
-				if (message[i] == '[' && i + 1 < length && char.IsDigit(message[i + 1]))
+				bool starts = message[i] == '[' && i + 1 < length && char.IsDigit(message[i + 1]);
+				if (starts)
 				{
 					int j = i + 1;
 					while (j < length && char.IsDigit(message[j]))
 						j++;
 
-					if (j < length && message[j] == ']' && j - i - 1 <= Notifications.kMaxDigits)
+					bool closed = j < length && message[j] == ']' && j - i - 1 <= Notifications.kMaxDigits;
+					if (closed)
 					{
 						string idText = message.Substring(i + 1, j - i - 1);
 						if (int.TryParse(idText, out int id))

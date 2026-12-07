@@ -6,50 +6,50 @@ namespace Trellis
 	{
 		// half to even gives equal spans different pixel counts
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static float roundHalfUp(float value) => FastMath.floor(value + 0.5f);
+		internal static float round(float value) => FastMath.floor(value + 0.5f);
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static float snap(float value, float pixelsPerUnit)
+		internal static float snap(float value, float density)
 		{
-			if (pixelsPerUnit <= 0f)
+			if (density <= 0f)
 				return value;
 
-			return PixelGrid.roundHalfUp(value * pixelsPerUnit) / pixelsPerUnit;
+			return PixelGrid.round(value * density) / density;
 		}
 
 		// the phase is where the local origin sits on the device grid in units
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static float snap(float value, float pixelsPerUnit, float phase) => PixelGrid.snap(value + phase, pixelsPerUnit) - phase;
+		internal static float snap(float value, float density, float phase) => PixelGrid.snap(value + phase, density) - phase;
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static float snapSize(float size, float pixelsPerUnit)
+		internal static float snapSize(float size, float density)
 		{
-			if (pixelsPerUnit <= 0f)
+			if (density <= 0f)
 				return size;
 
-			return FastMath.max(1f, PixelGrid.roundHalfUp(size * pixelsPerUnit)) / pixelsPerUnit;
+			return FastMath.max(1f, PixelGrid.round(size * density)) / density;
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static float ceil(float value, float pixelsPerUnit)
+		internal static float ceil(float value, float density)
 		{
-			if (pixelsPerUnit <= 0f)
+			if (density <= 0f)
 				return value;
 
-			return FastMath.ceil(value * pixelsPerUnit) / pixelsPerUnit;
+			return FastMath.ceil(value * density) / density;
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static float snapBand(float start, float size, float snappedSize, float pixelsPerUnit)
+		internal static float snapBand(float start, float size, float snappedSize, float density)
 		{
-			if (pixelsPerUnit <= 0f)
+			if (density <= 0f)
 				return start;
 
-			float centre = (start + size * 0.5f) * pixelsPerUnit;
-			return PixelGrid.roundHalfUp(centre - snappedSize * pixelsPerUnit * 0.5f) / pixelsPerUnit;
+			float centre = (start + size * 0.5f) * density;
+			return PixelGrid.round(centre - snappedSize * density * 0.5f) / density;
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static float snapBand(float start, float size, float snappedSize, float pixelsPerUnit, float phase) => PixelGrid.snapBand(start + phase, size, snappedSize, pixelsPerUnit) - phase;
+		internal static float snapBand(float start, float size, float snappedSize, float density, float phase) => PixelGrid.snapBand(start + phase, size, snappedSize, density) - phase;
 	}
 }

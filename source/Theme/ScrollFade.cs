@@ -7,9 +7,6 @@ namespace Trellis
 	// an image backdrop changes colour under the band so the fade bakes what it covers
 	internal static class ScrollFade
 	{
-		private static readonly Band kTop = new Band();
-		private static readonly Band kBottom = new Band();
-
 		private static class Bake
 		{
 			internal const int kWidth = 256;
@@ -23,7 +20,7 @@ namespace Trellis
 			internal Texture2D m_texture;
 			internal Il2CppStructArray<Color32> m_pixels;
 			internal ImagePreview m_preview;
-			internal MenuWindowBgFit m_fit;
+			internal BackdropFit m_fit;
 			internal Color m_flat;
 			internal float m_windowW;
 			internal float m_windowH;
@@ -34,19 +31,22 @@ namespace Trellis
 			internal float m_endWidth;
 		}
 
+		private static readonly Band kTop = new Band();
+		private static readonly Band kBottom = new Band();
+
 		internal static void draw(Rect windowRect, Rect rect, bool top, float endWidth)
 		{
-			ImagePreview preview = MenuWindowBackground.preview;
+			ImagePreview preview = Backdrop.preview;
 			if (preview == null)
 			{
-				Theme.drawEdgeFade(rect, top ? Theme.scrollFadeTop : Theme.scrollFadeBottom, endWidth);
+				Theme.drawFade(rect, top ? Theme.fadeTop : Theme.fadeBottom, endWidth);
 				return;
 			}
 
 			if (!Gui.repainting)
 				return;
 
-			Rect snapped = Gui.snapRect(rect);
+			Rect snapped = Gui.snap(rect);
 			if (RectMath.w(snapped) <= 0f || RectMath.h(snapped) <= 0f)
 				return;
 
@@ -65,7 +65,8 @@ namespace Trellis
 
 		private static bool current(Band band, ImagePreview preview, Rect windowRect, Rect rect, float endWidth)
 		{
-			if (!Live.isUnityAlive(band.m_texture) || !object.ReferenceEquals(band.m_preview, preview) || band.m_fit != ThemeConfig.BackgroundFit)
+			bool stale = !Live.alive(band.m_texture) || !object.ReferenceEquals(band.m_preview, preview) || band.m_fit != ThemeConfig.BackgroundFit;
+			if (stale)
 				return false;
 			if (!ColorMath.approxEqual(band.m_flat, Theme.scrollBackdrop))
 				return false;
@@ -77,7 +78,7 @@ namespace Trellis
 
 		private static void bake(Band band, ImagePreview preview, Rect windowRect, Rect rect, bool top, float endWidth)
 		{
-			if (!Live.isUnityAlive(band.m_texture))
+			if (!Live.alive(band.m_texture))
 			{
 				band.m_texture = new Texture2D(Bake.kWidth, Bake.kHeight, TextureFormat.RGBA32, false)
 				{
@@ -132,7 +133,7 @@ namespace Trellis
 
 					float taper = taperWidth > 0f ? EasingMath.smoothStep(FastMath.min(offset, w - offset) / taperWidth) : 1f;
 
-					Color backdrop = GraphicsInfo.guiOver(panel, MenuWindowBackground.backdropAt(windowRect, guiX, guiY));
+					Color backdrop = GraphicsInfo.guiOver(panel, Backdrop.backdropAt(windowRect, guiX, guiY));
 					span[row * Bake.kWidth + column] = ThemeTint.toColor32(GraphicsInfo.texel(ColorMath.withAlpha(backdrop, rowAlpha * taper)));
 				}
 			}

@@ -4,9 +4,6 @@ namespace Trellis
 {
 	internal static partial class Widgets
 	{
-		// hashing a Color is an engine invoke
-		private static readonly EvictingCache<(string title, string hex), string> kBannerTitles = new EvictingCache<(string title, string hex), string>(Widgets.kMarkupCacheMax);
-
 		private static class BannerLayout
 		{
 			internal const float kPadX = 10f;
@@ -15,6 +12,9 @@ namespace Trellis
 			internal const float kTextInset = ThemeConstants.Chrome.kStatusStripe + BannerLayout.kPadX;
 			internal const int kFadeSalt = 0x0BA9;
 		}
+
+		// hashing a Color is an engine invoke
+		private static readonly EvictingCache<(string title, string hex), string> kBannerTitles = new EvictingCache<(string title, string hex), string>(Widgets.kMarkupMax);
 
 		internal static void statusBanner(float x, float y, float width, string title, string detail, Color accent, out float height)
 		{
@@ -37,7 +37,7 @@ namespace Trellis
 
 			float gap = detailH > 0f ? BannerLayout.kTitleGap : 0f;
 			height = BannerLayout.kPadY * 2f + titleH + gap + detailH;
-			Widgets.drawRowAccent(RectMath.create(x, y, width, height), accent);
+			Widgets.rowAccent(RectMath.create(x, y, width, height), accent);
 
 			float textX = x + BannerLayout.kTextInset;
 			Gui.label(RectMath.create(textX, y + BannerLayout.kPadY, textW, titleH), titleText, titleStyle);
@@ -51,7 +51,7 @@ namespace Trellis
 		private static string bannerTitle(string title, Color accent)
 		{
 			(string, string) key = (title, ColorHex.of(accent));
-			if (Widgets.kBannerTitles.tryGetValue(key, out string cached))
+			if (Widgets.kBannerTitles.tryFind(key, out string cached))
 				return cached;
 
 			string text = RichText.wrapColor(UiText.bold(title), accent);

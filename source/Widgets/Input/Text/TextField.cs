@@ -1,16 +1,11 @@
 ﻿using System;
 using UnityEngine;
-using static Trellis.MenuHost;
 
 namespace Trellis
 {
 	internal static partial class Widgets
 	{
-		internal const int kNoCap = -1;
-
-		private static readonly EvictingCache<string, string> kPreviewMarkups = new EvictingCache<string, string>(Widgets.kMarkupCacheMax);
-
-		private enum TextEntryKind
+		private enum EntryKind
 		{
 			Text,
 			Password,
@@ -23,24 +18,27 @@ namespace Trellis
 			internal const float kEpsilon = 0.001f;
 		}
 
-		private const float kAreaH = MenuHost.kFieldH * 3f;
-
 		private static class ApplyField
 		{
-			internal const float kApplyWidth = 60f;
+			internal const float kWidth = 60f;
 			internal const float kRollWidth = 44f;
 			internal const float kGap = 4f;
 			internal const float kNoRoll = 0f;
 			internal const string kApply = "Apply";
 		}
 
-		internal static string fixedTextField(Rect rect, string text, GUIStyle style, string controlName, int maxLength = Widgets.kNoCap, string hint = null) => Widgets.fixedEntry(rect, text, style, controlName, TextEntryKind.Text, default, maxLength, hint);
-		internal static string fixedPasswordField(Rect rect, string text, GUIStyle style, string controlName, char maskChar) => Widgets.fixedEntry(rect, text, style, controlName, TextEntryKind.Password, maskChar, Widgets.kNoCap);
-		internal static string fixedTextArea(Rect rect, string text, GUIStyle style, string controlName) => Widgets.fixedEntry(rect, text, style, controlName, TextEntryKind.Area, default, Widgets.kNoCap);
+		internal const int kNoCap = -1;
+		private const float kAreaH = MenuHost.kFieldH * 3f;
 
-		internal static string drawTextField(ref float y, float w, string label, string value, bool disabled = false, string tooltip = null)
+		private static readonly EvictingCache<string, string> kPreviewMarkups = new EvictingCache<string, string>(Widgets.kMarkupMax);
+
+		internal static string fixedField(Rect rect, string text, GUIStyle style, string controlName, int maxLength = Widgets.kNoCap, string hint = null) => Widgets.fixedEntry(rect, text, style, controlName, EntryKind.Text, default, maxLength, hint);
+		internal static string fixedPassword(Rect rect, string text, GUIStyle style, string controlName, char maskChar) => Widgets.fixedEntry(rect, text, style, controlName, EntryKind.Password, maskChar, Widgets.kNoCap);
+		internal static string fixedArea(Rect rect, string text, GUIStyle style, string controlName) => Widgets.fixedEntry(rect, text, style, controlName, EntryKind.Area, default, Widgets.kNoCap);
+
+		internal static string drawField(ref float y, float w, string label, string value, bool disabled = false, string tooltip = null)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kTextField, label);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kTextField, label);
 
 			float offsetX = MenuHost.m_blockOffset.x;
 
@@ -56,7 +54,7 @@ namespace Trellis
 			Widgets.beginDisabled(disabled);
 			UiText.fittedLabel(RectMath.create(offsetX, offsetY + y, MenuHost.kLabelW, MenuHost.kFieldH), UiText.bold(label), Widgets.labelStyle(rowHovered), TextAnchor.MiddleLeft);
 
-			string result = Widgets.fixedTextField(RectMath.create(offsetX + MenuHost.kLabelW, offsetY + y, w - MenuHost.kLabelW, MenuHost.kFieldH), value ?? string.Empty, Theme.textField, controlName);
+			string result = Widgets.fixedField(RectMath.create(offsetX + MenuHost.kLabelW, offsetY + y, w - MenuHost.kLabelW, MenuHost.kFieldH), value ?? string.Empty, Theme.textField, controlName);
 
 			Widgets.endDisabled();
 
@@ -65,9 +63,9 @@ namespace Trellis
 			return result;
 		}
 
-		internal static string drawTextArea(ref float y, float w, string label, string value, string tooltip = null)
+		internal static string drawArea(ref float y, float w, string label, string value, string tooltip = null)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kTextArea, label);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kTextArea, label);
 
 			float offsetX = MenuHost.m_blockOffset.x;
 
@@ -83,16 +81,16 @@ namespace Trellis
 
 			UiText.fittedLabel(RectMath.create(offsetX, offsetY + y, MenuHost.kLabelW, MenuHost.kFieldH), UiText.bold(label), Widgets.labelStyle(rowHovered), TextAnchor.MiddleLeft);
 
-			string result = Widgets.fixedTextArea(RectMath.create(offsetX + MenuHost.kLabelW, offsetY + y, w - MenuHost.kLabelW, Widgets.kAreaH), value ?? string.Empty, Theme.textArea, controlName);
+			string result = Widgets.fixedArea(RectMath.create(offsetX + MenuHost.kLabelW, offsetY + y, w - MenuHost.kLabelW, Widgets.kAreaH), value ?? string.Empty, Theme.textArea, controlName);
 
 			y += Widgets.kAreaH + Widgets.kFieldGap;
 			Widgets.endRow(ref y, ref row);
 			return result;
 		}
 
-		internal static string drawPasswordField(ref float y, float w, string label, string value, ref bool reveal, bool disabled = false)
+		internal static string drawPassword(ref float y, float w, string label, string value, ref bool reveal, bool disabled = false)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kPassword, label);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kPassword, label);
 
 			float offsetX = MenuHost.m_blockOffset.x;
 
@@ -115,7 +113,7 @@ namespace Trellis
 
 			const char kMaskChar = '•';
 
-			string result = reveal ? Widgets.fixedTextField(fieldRect, value ?? string.Empty, Theme.textField, controlName) : Widgets.fixedPasswordField(fieldRect, value ?? string.Empty, Theme.textField, controlName, kMaskChar);
+			string result = reveal ? Widgets.fixedField(fieldRect, value ?? string.Empty, Theme.textField, controlName) : Widgets.fixedPassword(fieldRect, value ?? string.Empty, Theme.textField, controlName, kMaskChar);
 
 			Widgets.endDisabled();
 
@@ -127,15 +125,15 @@ namespace Trellis
 			return result;
 		}
 
-		internal static string drawApplyField(ref float y, float w, string label, string value, out bool applied) => Widgets.drawApply(ref y, w, label, value, ApplyField.kApply, false, out applied, out bool _);
+		internal static string applyField(ref float y, float w, string label, string value, out bool applied) => Widgets.drawApply(ref y, w, label, value, ApplyField.kApply, false, out applied, out bool _);
 
-		internal static string drawActionField(ref float y, float w, string label, string value, string action, out bool pressed, string tooltip = null) => Widgets.drawApply(ref y, w, label, value, action, false, out pressed, out bool _, tooltip);
+		internal static string actionField(ref float y, float w, string label, string value, string action, out bool pressed, string tooltip = null) => Widgets.drawApply(ref y, w, label, value, action, false, out pressed, out bool _, tooltip);
 
-		internal static string drawRollField(ref float y, float w, string label, string value, out bool applied, out bool rolled) => Widgets.drawApply(ref y, w, label, value, ApplyField.kApply, true, out applied, out rolled);
+		internal static string rollField(ref float y, float w, string label, string value, out bool applied, out bool rolled) => Widgets.drawApply(ref y, w, label, value, ApplyField.kApply, true, out applied, out rolled);
 
 		private static void drawUnderline(Rect rect, string controlName)
 		{
-			bool focused = TextInputFocus.activeName == controlName;
+			bool focused = InputFocus.activeName == controlName;
 
 			float focusT = MenuAnimation.hoverProgress(unchecked(controlName.GetHashCode() * Widgets.kKeyMix) ^ FocusLine.kSalt, focused);
 			if (!Gui.repainting || focusT <= FocusLine.kEpsilon)
@@ -157,23 +155,23 @@ namespace Trellis
 
 		private static bool rowHovered(float x, float screenY, float w, bool disabled) => !disabled && Widgets.hovering(RectMath.create(x, screenY, w, MenuHost.kFieldH));
 
-		private static string fixedEntry(Rect rect, string text, GUIStyle style, string controlName, TextEntryKind kind, char maskChar, int maxLength, string hint = null)
+		private static string fixedEntry(Rect rect, string text, GUIStyle style, string controlName, EntryKind kind, char maskChar, int maxLength, string hint = null)
 		{
 			string input = text ?? string.Empty;
 			try
 			{
-				TextInputFocus.focusOwned(rect, controlName);
+				InputFocus.focusOwned(rect, controlName);
 
-				string result = MenuTextEditor.draw(rect, input, style, controlName, kind == TextEntryKind.Password, maskChar, maxLength, kind == TextEntryKind.Area, hint);
+				string result = FieldEditor.draw(rect, input, style, controlName, kind == EntryKind.Password, maskChar, maxLength, kind == EntryKind.Area, hint);
 
 				Widgets.drawUnderline(rect, controlName);
-				if (kind == TextEntryKind.Text)
+				if (kind == EntryKind.Text)
 					Widgets.hoverPreview(rect, result, controlName);
 				return result;
 			}
 			catch (Exception ex)
 			{
-				UiLog.logException($"Widgets.fixedEntry({controlName})", ex);
+				UiLog.exception($"Widgets.fixedEntry({controlName})", ex);
 				return input;
 			}
 		}
@@ -189,12 +187,12 @@ namespace Trellis
 
 		private static string previewMarkup(string text)
 		{
-			if (Widgets.kPreviewMarkups.tryGetValue(text, out string cached))
+			if (Widgets.kPreviewMarkups.tryFind(text, out string cached))
 				return cached;
 
 			// null when uncoloured so plain text never echoes itself in a tooltip
-			string markup = RichText.fromGameHex(text);
-			if (!RichText.hasColor(markup))
+			string markup = RichText.fromGame(text);
+			if (!RichText.colored(markup))
 				markup = null;
 			Widgets.kPreviewMarkups.set(text, markup);
 			return markup;
@@ -202,7 +200,7 @@ namespace Trellis
 
 		private static string drawApply(ref float y, float w, string label, string value, string action, bool withRoll, out bool applied, out bool rolled, string tooltip = null)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kTextField, label);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kTextField, label);
 
 			float offsetX = MenuHost.m_blockOffset.x;
 
@@ -214,16 +212,16 @@ namespace Trellis
 
 			float rollSpan = withRoll ? ApplyField.kRollWidth + ApplyField.kGap : ApplyField.kNoRoll;
 
-			float fieldW = w - MenuHost.kLabelW - ApplyField.kApplyWidth - ApplyField.kGap - rollSpan;
+			float fieldW = w - MenuHost.kLabelW - ApplyField.kWidth - ApplyField.kGap - rollSpan;
 
 			UiText.fittedLabel(RectMath.create(offsetX, offsetY + y, MenuHost.kLabelW, MenuHost.kFieldH), UiText.bold(label), Widgets.labelStyle(Widgets.rowHovered(offsetX, offsetY + y, w, false)), TextAnchor.MiddleLeft);
 
-			string result = Widgets.fixedTextField(RectMath.create(offsetX + MenuHost.kLabelW, offsetY + y, fieldW, MenuHost.kFieldH), value ?? string.Empty, Theme.textField, controlName);
+			string result = Widgets.fixedField(RectMath.create(offsetX + MenuHost.kLabelW, offsetY + y, fieldW, MenuHost.kFieldH), value ?? string.Empty, Theme.textField, controlName);
 
-			float applyX = offsetX + w - ApplyField.kApplyWidth;
+			float applyX = offsetX + w - ApplyField.kWidth;
 			rolled = withRoll && Widgets.scaledButton(RectMath.create(applyX - ApplyField.kGap - ApplyField.kRollWidth, offsetY + y, ApplyField.kRollWidth, MenuHost.kFieldH), "Roll", Theme.button, MenuHost.scrollMouse);
 
-			applied = Widgets.scaledButton(RectMath.create(applyX, offsetY + y, ApplyField.kApplyWidth, MenuHost.kFieldH), action, Theme.button, MenuHost.scrollMouse);
+			applied = Widgets.scaledButton(RectMath.create(applyX, offsetY + y, ApplyField.kWidth, MenuHost.kFieldH), action, Theme.button, MenuHost.scrollMouse);
 
 			y += MenuHost.kFieldH + Widgets.kFieldGap;
 			Widgets.endRow(ref y, ref row);

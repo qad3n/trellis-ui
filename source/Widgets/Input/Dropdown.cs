@@ -1,17 +1,30 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
-using static Trellis.MenuHost;
 
 namespace Trellis
 {
 	internal static partial class Widgets
 	{
+		private static class DropdownLayout
+		{
+			internal const float kLabelGap = 8f;
+			internal const float kMinLabel = 40f;
+			internal const float kPopupY = 2f;
+			internal const float kPopupPad = 10f;
+			internal const float kHoverEpsilon = 0.001f;
+			internal const string kCaret = "  v";
+			internal const string kItemIndent = "  ";
+			internal const string kNoSelection = "---";
+			internal const float kUpTolerance = 0.5f;
+			internal const float kInlineShare = 0.5f;
+		}
+
 		private static readonly Dictionary<string, string> kDropdownCaptions = new Dictionary<string, string>();
 		private static readonly Dictionary<string[], float> kButtonWidths = new Dictionary<string[], float>();
 		private static readonly Dictionary<string[], float> kItemWidths = new Dictionary<string[], float>();
 		private static readonly GUIContent kMeasureContent = new GUIContent();
 
-		internal static string m_dropdownId;
+		private static string m_dropdownId;
 		internal static string m_dropdownAnim;
 		internal static int m_dropdownFrame = -1;
 		// set while an overlay window draws so its dropdown never surfaces in the menu pass
@@ -27,26 +40,12 @@ namespace Trellis
 		private static bool m_dropdownOverlay;
 		private static int m_widthsVersion = -1;
 
-		private static class DropdownLayout
-		{
-			internal const float kLabelGap = 8f;
-			internal const float kMinLabelW = 40f;
-			internal const float kPopupOffsetY = 2f;
-			internal const float kPopupRightPad = 10f;
-			internal const float kHoverEpsilon = 0.001f;
-			internal const string kCaret = "  v";
-			internal const string kItemIndent = "  ";
-			internal const string kNoSelection = "---";
-			internal const float kDropUpTolerance = 0.5f;
-			internal const float kInlineShare = 0.5f;
-		}
-
 		// the menu pass only answers for its own dropdowns so an overlay one survives the hidden menu snapping popups
-		internal static bool menuDropdownOpen => Widgets.m_dropdownId != null && !Widgets.m_dropdownOverlay;
-		internal static bool menuDropdownLayered => !Widgets.m_dropdownOverlay && (Widgets.m_dropdownId != null || Live.frameCount == Widgets.m_dropdownFrame);
-		internal static bool overlayDropdownLayered => Widgets.m_dropdownOverlay && (Widgets.m_dropdownId != null || Live.frameCount == Widgets.m_dropdownFrame);
-		private static float popupInsetX => Theme.borderWidth;
-		private static float popupInsetY => FastMath.max(Theme.borderWidth, Theme.cornerR);
+		internal static bool dropdownOpen => Widgets.m_dropdownId != null && !Widgets.m_dropdownOverlay;
+		internal static bool menuLayered => !Widgets.m_dropdownOverlay && (Widgets.m_dropdownId != null || Live.frameCount == Widgets.m_dropdownFrame);
+		internal static bool overlayLayered => Widgets.m_dropdownOverlay && (Widgets.m_dropdownId != null || Live.frameCount == Widgets.m_dropdownFrame);
+		private static float insetX => Theme.borderWidth;
+		private static float insetY => FastMath.max(Theme.borderWidth, Theme.cornerR);
 
 		internal static void closeDropdown()
 		{
@@ -60,7 +59,7 @@ namespace Trellis
 			Widgets.m_dropdownOpened = false;
 		}
 
-		internal static void snapCloseDropdown()
+		internal static void snapDropdown()
 		{
 			if (Widgets.m_dropdownAnim != null)
 				MenuAnimation.snapClose(Widgets.m_dropdownAnim);
@@ -74,14 +73,14 @@ namespace Trellis
 			if (Widgets.m_dropdownId == null || Widgets.m_dropdownOverlay != Widgets.m_overlayPass)
 				return;
 
-			bool interactive = !MenuAnimation.isClosingOrClosed(Widgets.m_dropdownAnim);
+			bool interactive = !MenuAnimation.closing(Widgets.m_dropdownAnim);
 
 			Rect popupRect = Widgets.dropdownRect(viewRect, scrollOffset);
 			if (interactive && MenuHost.mouseDown0)
 			{
 				if (RectMath.contains(popupRect, MenuHost.mousePosition))
 				{
-					int index = Widgets.popupRowAt(popupRect, MenuHost.mousePosition.y);
+					int index = Widgets.rowAt(popupRect, MenuHost.mousePosition.y);
 					if (index >= 0 && index < Widgets.m_dropdownOptions.Length)
 					{
 						Widgets.m_dropdownResult = index;
@@ -101,7 +100,7 @@ namespace Trellis
 			Widgets.m_dropdownOpened = false;
 		}
 
-		internal static void drawDropdownPopup(Rect viewRect, Vector2 scrollOffset)
+		internal static void dropdownPopup(Rect viewRect, Vector2 scrollOffset)
 		{
 			string animId = Widgets.m_dropdownAnim;
 			if (animId == null || Widgets.m_dropdownOverlay != Widgets.m_overlayPass)
@@ -119,7 +118,7 @@ namespace Trellis
 			Rect popupRect = Widgets.dropdownRect(viewRect, scrollOffset);
 			using (MenuAnimation.beginReveal(animId, popupRect, Widgets.m_dropdownUp))
 			{
-				Theme.drawSheetBg(popupRect);
+				Theme.drawSheet(popupRect);
 
 				int animHash = animId.GetHashCode();
 				for (int i = 0; i < Widgets.m_dropdownOptions.Length; i++)
@@ -129,13 +128,13 @@ namespace Trellis
 					bool hovered = interactive && RectMath.contains(itemRect, MenuHost.mousePosition);
 
 					bool selected = i == Widgets.m_dropdownSelected;
-					Widgets.drawItemBg(itemRect, unchecked(animHash * Widgets.kKeyMix) ^ i, hovered, selected);
+					Widgets.drawItem(itemRect, unchecked(animHash * Widgets.kKeyMix) ^ i, hovered, selected);
 					UiText.fittedLabel(itemRect, Widgets.m_dropdownLabels[i], Theme.dropdownItem, TextAnchor.MiddleLeft);
 				}
 			}
 		}
 
-		internal static void drawItemBg(Rect itemRect, int hoverKey, bool hovered, bool selected)
+		internal static void drawItem(Rect itemRect, int hoverKey, bool hovered, bool selected)
 		{
 			float hoverT = MenuAnimation.hoverProgress(hoverKey, hovered && !Widgets.dragActive);
 
@@ -143,7 +142,7 @@ namespace Trellis
 				return;
 
 			if (selected)
-				Gui.drawTextureSnapped(itemRect, Theme.accentFaint);
+				Gui.drawSnapped(itemRect, Theme.accentFaint);
 
 			if (hoverT > DropdownLayout.kHoverEpsilon)
 				Theme.drawChrome(itemRect, Theme.kItemChrome, hoverT, false);
@@ -156,9 +155,9 @@ namespace Trellis
 
 		internal static int drawDropdown(ref float y, float w, string label, string[] options, int selectedIndex, float reserveRight = 0f, string tooltip = null)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kDropdown, label);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kDropdown, label);
 
-			Rect buttonRect = Widgets.drawDropdownLabel(y, w, label, options, reserveRight, tooltip, out float buttonW, out float anchorX);
+			Rect buttonRect = Widgets.dropdownLabel(y, w, label, options, reserveRight, tooltip, out float buttonW, out float anchorX);
 
 			int result = Widgets.dropdownButton(buttonRect, Widgets.widgetId("dd", label), anchorX, y, buttonW, options, selectedIndex);
 
@@ -168,14 +167,14 @@ namespace Trellis
 		}
 
 		// overlay windows have no block so the id must be stable across passes
-		internal static int drawDropdownAt(float x, float y, float w, string id, string label, string[] options, int selectedIndex, string tooltip = null)
+		internal static int dropdownAt(float x, float y, float w, string id, string label, string[] options, int selectedIndex, string tooltip = null)
 		{
 			Vector2 prevOffset = MenuHost.m_blockOffset;
 
 			MenuHost.m_blockOffset = VectorMath.v2(x, 0f);
 			try
 			{
-				Rect buttonRect = Widgets.drawDropdownLabel(y, w, label, options, 0f, tooltip, out float buttonW, out float anchorX);
+				Rect buttonRect = Widgets.dropdownLabel(y, w, label, options, 0f, tooltip, out float buttonW, out float anchorX);
 				return Widgets.dropdownButton(buttonRect, id, anchorX, y, buttonW, options, selectedIndex);
 			}
 			finally
@@ -184,19 +183,22 @@ namespace Trellis
 			}
 		}
 
-		internal static void closeOverlayDropdown()
+		internal static void closeOverlay()
 		{
 			if (Widgets.m_dropdownOverlay && Widgets.m_dropdownAnim != null)
-				Widgets.snapCloseDropdown();
+				Widgets.snapDropdown();
 		}
 
-		private static Rect drawDropdownLabel(float y, float w, string label, string[] options, float reserveRight, string tooltip, out float buttonW, out float anchorX)
+		// width a dropdown row needs before its label starts shrinking
+		internal static float dropdownWidth(string label, string[] options) => UiText.measuredWidth(Theme.label, UiText.bold(label)) + DropdownLayout.kLabelGap + FastMath.max(MenuHost.kDropdownW, Widgets.measureOptions(options));
+
+		private static Rect dropdownLabel(float y, float w, string label, string[] options, float reserveRight, string tooltip, out float buttonW, out float anchorX)
 		{
 			buttonW = Widgets.buttonWidth(w, Widgets.measureOptions(options), reserveRight);
 
-			Rect labelRect = Widgets.dropdownLabelRect(y, w, buttonW, reserveRight);
+			Rect labelRect = Widgets.labelRect(y, w, buttonW, reserveRight);
 
-			Rect buttonRect = Widgets.dropdownButtonRect(y, w, buttonW, reserveRight);
+			Rect buttonRect = Widgets.buttonRect(y, w, buttonW, reserveRight);
 
 			anchorX = RectMath.x(buttonRect) - MenuHost.m_blockOffset.x;
 
@@ -209,10 +211,10 @@ namespace Trellis
 		}
 
 		private static string dropdownAnim(string id) => $"dd:{id}";
-		private static float popupHeight(int rows) => rows * MenuHost.kDropdownItemH + Widgets.popupInsetY * 2f;
-		private static float popupWidth(float anchorW, float contentW) => FastMath.max(anchorW, contentW + Widgets.popupInsetX * 2f);
-		private static Rect popupRow(Rect popupRect, int index) => RectMath.create(RectMath.x(popupRect) + Widgets.popupInsetX, RectMath.y(popupRect) + Widgets.popupInsetY + index * MenuHost.kDropdownItemH, RectMath.w(popupRect) - Widgets.popupInsetX * 2f, MenuHost.kDropdownItemH);
-		private static int popupRowAt(Rect popupRect, float mouseY) => LayoutMath.hitIndex(mouseY, RectMath.y(popupRect) + Widgets.popupInsetY, MenuHost.kDropdownItemH);
+		private static float popupHeight(int rows) => rows * MenuHost.kItemH + Widgets.insetY * 2f;
+		private static float popupWidth(float anchorW, float contentW) => FastMath.max(anchorW, contentW + Widgets.insetX * 2f);
+		private static Rect popupRow(Rect popupRect, int index) => RectMath.create(RectMath.x(popupRect) + Widgets.insetX, RectMath.y(popupRect) + Widgets.insetY + index * MenuHost.kItemH, RectMath.w(popupRect) - Widgets.insetX * 2f, MenuHost.kItemH);
+		private static int rowAt(Rect popupRect, float mouseY) => LayoutMath.hitIndex(mouseY, RectMath.y(popupRect) + Widgets.insetY, MenuHost.kItemH);
 
 		private static void clearDropdown()
 		{
@@ -295,24 +297,24 @@ namespace Trellis
 
 			float popupX = RectMath.x(Widgets.m_dropdownAnchor) + Widgets.m_dropdownOffset.x - scrollOffset.x + RectMath.x(viewRect);
 
-			float rawY = RectMath.yMax(Widgets.m_dropdownAnchor) + Widgets.m_dropdownOffset.y - scrollOffset.y + RectMath.y(viewRect) + DropdownLayout.kPopupOffsetY;
+			float rawY = RectMath.yMax(Widgets.m_dropdownAnchor) + Widgets.m_dropdownOffset.y - scrollOffset.y + RectMath.y(viewRect) + DropdownLayout.kPopupY;
 
 			Rect clamped = MenuHost.clampPopup(RectMath.create(popupX, rawY, popupW, popupH));
-			Widgets.m_dropdownUp = RectMath.y(clamped) < rawY - DropdownLayout.kDropUpTolerance;
+			Widgets.m_dropdownUp = RectMath.y(clamped) < rawY - DropdownLayout.kUpTolerance;
 			return clamped;
 		}
 
 		private static void refreshWidths()
 		{
-			int currentVersion = Theme.layoutVersion;
-			if (Widgets.m_widthsVersion == currentVersion)
+			int version = Theme.layoutVersion;
+			if (Widgets.m_widthsVersion == version)
 				return;
 
 			Widgets.kButtonWidths.Clear();
 
 			Widgets.kItemWidths.Clear();
 
-			Widgets.m_widthsVersion = currentVersion;
+			Widgets.m_widthsVersion = version;
 		}
 
 		private static float measureOptions(string[] options)
@@ -356,23 +358,20 @@ namespace Trellis
 				widest = optionWidth;
 			}
 
-			float result = widest + DropdownLayout.kPopupRightPad;
+			float result = widest + DropdownLayout.kPopupPad;
 			Widgets.kItemWidths[options] = result;
 			return result;
 		}
-
-		// width a dropdown row needs before its label starts shrinking
-		internal static float dropdownRowWidth(string label, string[] options) => UiText.measuredWidth(Theme.label, UiText.bold(label)) + DropdownLayout.kLabelGap + FastMath.max(MenuHost.kDropdownMaxW, Widgets.measureOptions(options));
 
 		private static float buttonWidth(float w, float contentW, float reserveRight = 0f)
 		{
 			float available = w - reserveRight;
 
-			float maxW = FastMath.max(MenuHost.kDropdownMaxW, available - DropdownLayout.kMinLabelW - DropdownLayout.kLabelGap);
-			return FastMath.clamp(contentW, MenuHost.kDropdownMaxW, maxW);
+			float maxW = FastMath.max(MenuHost.kDropdownW, available - DropdownLayout.kMinLabel - DropdownLayout.kLabelGap);
+			return FastMath.clamp(contentW, MenuHost.kDropdownW, maxW);
 		}
 
-		private static Rect dropdownLabelRect(float y, float w, float buttonW, float reserveRight = 0f)
+		private static Rect labelRect(float y, float w, float buttonW, float reserveRight = 0f)
 		{
 			float offsetX = MenuHost.m_blockOffset.x;
 
@@ -380,11 +379,11 @@ namespace Trellis
 
 			float available = w - reserveRight;
 
-			float labelW = FastMath.max(DropdownLayout.kMinLabelW, available - buttonW - DropdownLayout.kLabelGap);
+			float labelW = FastMath.max(DropdownLayout.kMinLabel, available - buttonW - DropdownLayout.kLabelGap);
 			return RectMath.create(offsetX, offsetY + y, labelW, MenuHost.kFieldH);
 		}
 
-		private static Rect dropdownButtonRect(float y, float w, float buttonW, float reserveRight = 0f)
+		private static Rect buttonRect(float y, float w, float buttonW, float reserveRight = 0f)
 		{
 			float offsetX = MenuHost.m_blockOffset.x;
 

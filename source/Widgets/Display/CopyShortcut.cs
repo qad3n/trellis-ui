@@ -5,9 +5,9 @@ namespace Trellis
 {
 	internal static partial class Widgets
 	{
-		internal static bool copyPressed(TextSelectionOwner owner)
+		internal static bool copyPressed(SelectionOwner owner)
 		{
-			if (TextSelectionFocus.m_current != owner)
+			if (SelectionFocus.m_current != owner)
 				return false;
 
 			Event current = Event.current;

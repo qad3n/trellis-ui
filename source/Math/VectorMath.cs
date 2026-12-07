@@ -6,6 +6,16 @@ namespace Trellis
 {
 	internal static class VectorMath
 	{
+		private static class Engine
+		{
+			internal const float kEqualitySqr = 9.99999944E-11f;
+			internal const float kNormalizeEpsilon = 1E-05f;
+			internal const float kAngleEpsilon = 1E-15f;
+			internal const float kEqualDot = 1f - 0.000001f;
+			internal const float kLinearDot = 0.9995f;
+			internal const float kFullTurn = 360f;
+		}
+
 		private const float kMinSegment = 0.0001f;
 		private const float kDegenerateSqr = 0.000001f;
 		private const float kMaxAlignment = 0.95f;
@@ -20,16 +30,6 @@ namespace Trellis
 		internal static readonly Vector2 kZero2 = VectorMath.v2(0f, 0f);
 		internal static readonly Quaternion kIdentityRotation = VectorMath.identityRotation();
 		internal static readonly Matrix4x4 kIdentityMatrix = VectorMath.identityMatrix();
-
-		private static class Engine
-		{
-			internal const float kEqualitySqr = 9.99999944E-11f;
-			internal const float kNormalizeEpsilon = 1E-05f;
-			internal const float kAngleEpsilon = 1E-15f;
-			internal const float kEqualDot = 1f - 0.000001f;
-			internal const float kLinearDot = 0.9995f;
-			internal const float kFullTurn = 360f;
-		}
 
 		// unity Vector3 operators are interop invoke stubs while x y z are real fields
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -75,7 +75,7 @@ namespace Trellis
 
 		// unity Vector2 equality is an interop invoke and approximate
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static bool isZero(in Vector2 v) => v.x == 0f && v.y == 0f;
+		internal static bool zero(in Vector2 v) => v.x == 0f && v.y == 0f;
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static Vector3 add(in Vector3 a, in Vector3 b) => VectorMath.v3(a.x + b.x, a.y + b.y, a.z + b.z);
@@ -179,7 +179,7 @@ namespace Trellis
 		internal static bool beyond(Vector3 from, Vector3 to, float maxDistance) => VectorMath.sqrDistance(to, from) > maxDistance * maxDistance;
 		internal static bool beyond(Vector3 delta, float maxDistance) => VectorMath.sqrMagnitude(delta) > maxDistance * maxDistance;
 
-		internal static float distanceToSegment(Vector3 point, Vector3 origin, Vector3 direction, float length)
+		internal static float segmentDistance(Vector3 point, Vector3 origin, Vector3 direction, float length)
 		{
 			Vector3 delta = VectorMath.sub(point, origin);
 
@@ -240,7 +240,7 @@ namespace Trellis
 		// the engine inverse is the conjugate and never divides by the norm
 		internal static Quaternion inverse(in Quaternion q) => VectorMath.q(-q.x, -q.y, -q.z, q.w);
 
-		internal static Quaternion angleAxisUnit(float degrees, in Vector3 unitAxis)
+		internal static Quaternion angleAxis(float degrees, in Vector3 unitAxis)
 		{
 			float half = degrees * FastMath.kDeg2Rad * 0.5f;
 
@@ -251,7 +251,7 @@ namespace Trellis
 		internal static float yawDeg(in Vector3 direction) => FastMath.repeat(FastMath.atan2(direction.x, direction.z) * FastMath.kRad2Deg, Engine.kFullTurn);
 		// breaks near plus or minus 90 pitch where roll and yaw merge
 		internal static float rollDeg(in Quaternion q) => FastMath.atan2(2f * (q.w * q.z + q.x * q.y), 1f - 2f * (q.x * q.x + q.z * q.z)) * FastMath.kRad2Deg;
-		internal static Quaternion yawRoll(float yawDeg, float rollDeg) => VectorMath.multiply(VectorMath.angleAxisUnit(yawDeg, VectorMath.kUp), VectorMath.angleAxisUnit(rollDeg, VectorMath.kForward));
+		internal static Quaternion yawRoll(float yawDeg, float rollDeg) => VectorMath.multiply(VectorMath.angleAxis(yawDeg, VectorMath.kUp), VectorMath.angleAxis(rollDeg, VectorMath.kForward));
 
 		internal static Quaternion slerp(in Quaternion a, in Quaternion b, float t)
 		{
@@ -309,7 +309,7 @@ namespace Trellis
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static bool bitEquals(in Vector4 a, in Vector4 b) => a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w;
 
-		internal static float minScaledDelta(in Vector3 v, in Vector3 offset, float scaleMin, float scaleMax)
+		internal static float minDelta(in Vector3 v, in Vector3 offset, float scaleMin, float scaleMax)
 		{
 			float lengthSqr = VectorMath.sqrMagnitude(v);
 			if (lengthSqr <= VectorMath.kDegenerateSqr)
@@ -339,52 +339,52 @@ namespace Trellis
 
 			Vector3 offset = VectorMath.sub(aStart, bStart);
 
-			float lengthSqrA = VectorMath.dot(spanA, spanA);
+			float sqrA = VectorMath.dot(spanA, spanA);
 
-			float lengthSqrB = VectorMath.dot(spanB, spanB);
+			float sqrB = VectorMath.dot(spanB, spanB);
 
 			float projectionB = VectorMath.dot(spanB, offset);
 
-			if (lengthSqrA <= VectorMath.kDegenerateSqr && lengthSqrB <= VectorMath.kDegenerateSqr)
+			if (sqrA <= VectorMath.kDegenerateSqr && sqrB <= VectorMath.kDegenerateSqr)
 				return VectorMath.magnitude(offset);
 
 			float t;
 			float s;
-			if (lengthSqrA <= VectorMath.kDegenerateSqr)
+			if (sqrA <= VectorMath.kDegenerateSqr)
 			{
 				s = 0f;
 
-				t = FastMath.clamp01(projectionB / lengthSqrB);
+				t = FastMath.clamp01(projectionB / sqrB);
 			}
 			else
 			{
 				float projectionA = VectorMath.dot(spanA, offset);
-				if (lengthSqrB <= VectorMath.kDegenerateSqr)
+				if (sqrB <= VectorMath.kDegenerateSqr)
 				{
 					t = 0f;
 
-					s = FastMath.clamp01(-projectionA / lengthSqrA);
+					s = FastMath.clamp01(-projectionA / sqrA);
 				}
 				else
 				{
 					float cross = VectorMath.dot(spanA, spanB);
 
-					float denominator = lengthSqrA * lengthSqrB - cross * cross;
+					float denominator = sqrA * sqrB - cross * cross;
 
-					s = denominator > VectorMath.kDegenerateSqr ? FastMath.clamp01((cross * projectionB - projectionA * lengthSqrB) / denominator) : 0f;
+					s = denominator > VectorMath.kDegenerateSqr ? FastMath.clamp01((cross * projectionB - projectionA * sqrB) / denominator) : 0f;
 
-					t = (cross * s + projectionB) / lengthSqrB;
+					t = (cross * s + projectionB) / sqrB;
 					if (t < 0f)
 					{
 						t = 0f;
 
-						s = FastMath.clamp01(-projectionA / lengthSqrA);
+						s = FastMath.clamp01(-projectionA / sqrA);
 					}
 					else if (t > 1f)
 					{
 						t = 1f;
 
-						s = FastMath.clamp01((cross - projectionA) / lengthSqrA);
+						s = FastMath.clamp01((cross - projectionA) / sqrA);
 					}
 				}
 			}
@@ -393,10 +393,10 @@ namespace Trellis
 
 		internal static float magnitudePow(Vector3 v, float exponent) => FastMath.pow(VectorMath.magnitude(v), exponent);
 		internal static bool nearZero(Vector3 v, float sqrEpsilon) => VectorMath.sqrMagnitude(v) < sqrEpsilon;
-		internal static Vector3 circlePoint(Vector3 center, Vector3 axisA, Vector3 axisB, float angle, float radius) => VectorMath.circlePointFromTrig(center, axisA, axisB, FastMath.cos(angle), FastMath.sin(angle), radius);
+		internal static Vector3 circlePoint(Vector3 center, Vector3 axisA, Vector3 axisB, float angle, float radius) => VectorMath.circlePoint(center, axisA, axisB, FastMath.cos(angle), FastMath.sin(angle), radius);
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static Vector3 circlePointFromTrig(Vector3 center, Vector3 axisA, Vector3 axisB, float cos, float sin, float radius) => VectorMath.v3(center.x + (axisA.x * cos + axisB.x * sin) * radius, center.y + (axisA.y * cos + axisB.y * sin) * radius, center.z + (axisA.z * cos + axisB.z * sin) * radius);
+		internal static Vector3 circlePoint(Vector3 center, Vector3 axisA, Vector3 axisB, float cos, float sin, float radius) => VectorMath.v3(center.x + (axisA.x * cos + axisB.x * sin) * radius, center.y + (axisA.y * cos + axisB.y * sin) * radius, center.z + (axisA.z * cos + axisB.z * sin) * radius);
 
 		internal static Vector3 arcPoint(Vector3 center, Vector3 axis, Vector3 perpendicular, float angle, float radius)
 		{
@@ -414,7 +414,7 @@ namespace Trellis
 
 		internal static float maxScale(Vector3 lossy) => FastMath.max(FastMath.max(FastMath.abs(lossy.x), FastMath.abs(lossy.y)), FastMath.abs(lossy.z));
 		internal static float segmentRadians(int segments) => 2f * FastMath.kPI / segments;
-		internal static float radiansPerHalfSegment(int segments) => FastMath.kPI / segments;
+		internal static float halfRadians(int segments) => FastMath.kPI / segments;
 
 		internal static Vector3 spherePoint(float heightUnit, float angleUnit)
 		{

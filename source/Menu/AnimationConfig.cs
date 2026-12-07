@@ -2,6 +2,18 @@
 {
 	internal static class AnimationConfig
 	{
+		internal static class Limits
+		{
+			internal const float kMinSpeed = 0.5f;
+			internal const float kMaxSpeed = 2.5f;
+			internal const float kSpeedStep = 0.05f;
+			internal const float kMinMotion = 0f;
+			internal const float kMaxMotion = 2f;
+			internal const float kMinDim = 0f;
+			internal const float kMaxDim = 1.5f;
+			internal const float kAmountStep = 0.05f;
+		}
+
 		[Config]
 		public static bool Enabled = true;
 
@@ -9,7 +21,7 @@
 		public static float Speed = 1f;
 
 		[Config]
-		public static bool ReducedMotion = false;
+		public static bool ReducedMotion;
 
 		[Config]
 		public static float MotionAmount = 1f;
@@ -46,18 +58,6 @@
 
 		[Config]
 		public static bool TooltipMotion = true;
-
-		internal static class Limits
-		{
-			internal const float kMinSpeed = 0.5f;
-			internal const float kMaxSpeed = 2.5f;
-			internal const float kSpeedStep = 0.05f;
-			internal const float kMinMotion = 0f;
-			internal const float kMaxMotion = 2f;
-			internal const float kMinDim = 0f;
-			internal const float kMaxDim = 1.5f;
-			internal const float kAmountStep = 0.05f;
-		}
 
 		internal static bool hoverEnabled => AnimationConfig.Enabled && AnimationConfig.HoverFeedback;
 		internal static bool pressEnabled => AnimationConfig.Enabled && AnimationConfig.PressFeedback;

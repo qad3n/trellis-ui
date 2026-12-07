@@ -2,50 +2,18 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using UnityEngine;
-using static Trellis.Widgets;
 
 namespace Trellis
 {
 	internal static partial class MenuHost
 	{
-		private const int kMinSplit = 2;
-		private const int kMinCandidate = 2;
-		internal const float kContentPad = Layout.kBlockPad;
-		private const float kNoteGap = 4f;
-		private const int kPageBase = 1 << 20;
-
-		internal static readonly Vector2 kOffscreenMouse = VectorMath.v2(-9999f, -9999f);
-		private static readonly Dictionary<int, BlockMeasure> kBlockMeasures = new Dictionary<int, BlockMeasure>();
-		private static readonly Dictionary<long, LayoutState> kLayoutStates = new Dictionary<long, LayoutState>();
-		private static readonly Dictionary<int, int> kStickyCaps = new Dictionary<int, int>();
-		private static readonly Dictionary<int, DrawnPartition> kDrawnPartitions = new Dictionary<int, DrawnPartition>();
-
-		// keyed on the static table reference so it stays as small as the set of pinned pages
-		private static readonly List<BlockDraw> kPageDrawers = new List<BlockDraw>();
-		private static readonly Dictionary<(int[][] columns, int cols), PinnedLayout> kPinnedLayouts = new Dictionary<(int[][] columns, int cols), PinnedLayout>();
-
-		private static float m_viewTop;
-		private static float m_viewBottom;
-		private static bool m_cullAllowed;
-
-		// several pages resolve a layout in one frame so a per call flag stranded all but the first
-		private static bool m_wasResizing;
-		private static bool m_resizeSettled;
-		private static int m_resizeFrame = -1;
-		private static int m_anchorBlock;
-		private static float m_anchorSeen = float.NegativeInfinity;
-		internal static Vector2 m_blockOffset;
-		internal static float m_contentW;
-		internal static int m_currentBlock;
-		internal static bool m_inBlock;
-
-		internal readonly struct ContentViewportScope : IDisposable
+		internal readonly struct ViewportScope : IDisposable
 		{
 			private readonly float m_savedTop;
 			private readonly float m_savedBottom;
 			private readonly bool m_savedAllowed;
 
-			internal ContentViewportScope(float top, float bottom, bool allow)
+			internal ViewportScope(float top, float bottom, bool allow)
 			{
 				m_savedTop = MenuHost.m_viewTop;
 				m_savedBottom = MenuHost.m_viewBottom;
@@ -69,7 +37,7 @@ namespace Trellis
 			internal const float kBlockPad = ThemeConstants.Space.kWide;
 			internal const float kBlockGap = ThemeConstants.Space.kWide;
 			internal const float kBlockW = 340f;
-			internal const float kMaxBlockW = 520f;
+			internal const float kBlockMax = 520f;
 			internal const int kMaxCols = 4;
 			internal const float kUnknownHeight = 80f;
 		}
@@ -127,7 +95,7 @@ namespace Trellis
 			internal int[] m_declared;
 			internal int[] m_indices;
 			internal int[] m_colAssignments;
-			internal int m_layoutKey;
+			internal int m_key;
 			internal int m_heightSignature;
 			internal bool m_measuring;
 		}
@@ -140,14 +108,14 @@ namespace Trellis
 			internal int m_frame;
 		}
 
-		private readonly struct MeasurePassScope : IDisposable
+		private readonly struct MeasureScope : IDisposable
 		{
 			private readonly bool m_active;
 			private readonly bool m_savedEnabled;
 			private readonly TooltipFrame m_savedTooltip;
 			private readonly Vector2 m_savedMouse;
 
-			internal MeasurePassScope(bool measuring, float w)
+			internal MeasureScope(bool measuring, float w)
 			{
 				m_active = measuring;
 				m_savedEnabled = Gui.enabled;
@@ -178,19 +146,50 @@ namespace Trellis
 			}
 		}
 
+		private const int kMinSplit = 2;
+		private const int kMinCandidate = 2;
+		internal const float kContentPad = Layout.kBlockPad;
+		private const float kNoteGap = 4f;
+		private const int kPageBase = 1 << 20;
+
+		internal static readonly Vector2 kOffscreenMouse = VectorMath.v2(-9999f, -9999f);
+		private static readonly Dictionary<int, BlockMeasure> kBlockMeasures = new Dictionary<int, BlockMeasure>();
+		private static readonly Dictionary<long, LayoutState> kLayoutStates = new Dictionary<long, LayoutState>();
+		private static readonly Dictionary<int, int> kStickyCaps = new Dictionary<int, int>();
+		private static readonly Dictionary<int, DrawnPartition> kDrawnPartitions = new Dictionary<int, DrawnPartition>();
+
+		// keyed on the static table reference so it stays as small as the set of pinned pages
+		private static readonly List<BlockDraw> kPageDrawers = new List<BlockDraw>();
+		private static readonly Dictionary<(int[][] columns, int cols), PinnedLayout> kPinnedLayouts = new Dictionary<(int[][] columns, int cols), PinnedLayout>();
+
+		private static float m_viewTop;
+		private static float m_viewBottom;
+		private static bool m_cullAllowed;
+
+		// several pages resolve a layout in one frame so a per call flag stranded all but the first
+		private static bool m_wasResizing;
+		private static bool m_resizeSettled;
+		private static int m_resizeFrame = -1;
+		private static int m_anchorBlock;
+		private static float m_anchorSeen = float.NegativeInfinity;
+		internal static Vector2 m_blockOffset;
+		internal static float m_contentW;
+		internal static int m_block;
+		internal static bool m_inBlock;
+
 		// page blocks get ids far above any host enum so the two never collide
-		internal static int addPageBlock(BlockDraw draw)
+		internal static int addBlock(BlockDraw draw)
 		{
 			MenuHost.kPageDrawers.Add(draw);
 			return MenuHost.kPageBase + MenuHost.kPageDrawers.Count - 1;
 		}
 
 		internal static float drawPage(float w, float baseY, int[] blocks) => MenuHost.layoutBlocks(w, baseY, blocks);
-		internal static float drawPageColumns(float w, float baseY, int[][] columns) => MenuHost.layoutColumns(w, baseY, columns);
+		internal static float drawColumns(float w, float baseY, int[][] columns) => MenuHost.layoutColumns(w, baseY, columns);
 
 		internal static int key<TBlock>(TBlock id) where TBlock : unmanaged, Enum => Unsafe.SizeOf<TBlock>() == sizeof(int) ? Unsafe.As<TBlock, int>(ref id) : Convert.ToInt32(id);
 
-		internal static ContentViewportScope beginViewport(float top, float bottom, bool allow) => new ContentViewportScope(top, bottom, allow);
+		internal static ViewportScope beginViewport(float top, float bottom, bool allow) => new ViewportScope(top, bottom, allow);
 
 		// imgui doesnt skip clipped content so still advance the cursor past a culled row
 		internal static bool rowCullable(float top, float height)
@@ -213,7 +212,27 @@ namespace Trellis
 				MenuHost.kBlockMeasures.Clear();
 
 			Widgets.closeDropdown();
-			Widgets.closeMultiSelect();
+			Widgets.closeMulti();
+		}
+
+		internal static void drawBanner(ref float y, float w, string title, string detail, Color accent)
+		{
+			RowFlow.Scope row = Widgets.beginRow(ref y, Widgets.RowPrefix.kBanner, null);
+			Widgets.statusBanner(MenuHost.m_blockOffset.x, MenuHost.m_blockOffset.y + y, w, title, detail, accent, out float height);
+			y += height + Widgets.kFieldGap;
+			Widgets.endRow(ref y, ref row);
+		}
+
+		internal static void drawStatus(ref float y, float w, string text) => MenuHost.drawWrapped(ref y, w, UiText.small(text), Theme.statusLabel, MenuHost.kNoteGap);
+		internal static void drawNote(ref float y, float w, string text) => MenuHost.drawWrapped(ref y, w, UiText.small(text), Theme.valueLabel, MenuHost.kNoteGap);
+		internal static void drawNote(ref float y, float w, string text, Color tone) => MenuHost.drawWrapped(ref y, w, UiText.tinted(UiText.small(text), tone), Theme.valueLabel, MenuHost.kNoteGap);
+
+		internal static void drawWrapped(ref float y, float w, string text, GUIStyle baseStyle = null, float gap = Widgets.kFieldGap)
+		{
+			RowFlow.Scope row = Widgets.beginRow(ref y, Widgets.RowPrefix.kLabel, null);
+			UiText.wrappedLabel(MenuHost.m_blockOffset.x, MenuHost.m_blockOffset.y + y, w, text, baseStyle ?? Theme.label, out float height);
+			y += height + gap;
+			Widgets.endRow(ref y, ref row);
 		}
 
 		private static float layoutBlocks(float w, float baseY, int[] blocks)
@@ -265,7 +284,7 @@ namespace Trellis
 
 			int frame = Gui.frameCount;
 
-			bool entering = MenuHost.entering(layout.m_layoutKey, frame);
+			bool entering = MenuHost.entering(layout.m_key, frame);
 
 			bool measuring = MenuHost.unmeasured(layout.m_blocks);
 
@@ -283,7 +302,7 @@ namespace Trellis
 				layout.m_measuring = measuring;
 				MenuHost.kPinnedLayouts[(columns, cols)] = layout;
 			}
-			MenuHost.notePartition(layout.m_layoutKey, layout.m_blocks, cols, layout.m_indices, layout.m_colAssignments, frame, measuring || measuringEnded || entering);
+			MenuHost.notePartition(layout.m_key, layout.m_blocks, cols, layout.m_indices, layout.m_colAssignments, frame, measuring || measuringEnded || entering);
 			return layout;
 		}
 
@@ -323,7 +342,7 @@ namespace Trellis
 				m_declared = declared,
 				m_indices = indices,
 				m_colAssignments = declared,
-				m_layoutKey = MenuHost.hashBlocks(blocks)
+				m_key = MenuHost.hashBlocks(blocks)
 			};
 		}
 
@@ -346,26 +365,6 @@ namespace Trellis
 				colCounts[col]++;
 			}
 			return colAssignments;
-		}
-
-		internal static void drawBanner(ref float y, float w, string title, string detail, Color accent)
-		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, Widgets.RowPrefix.kBanner, null);
-			Widgets.statusBanner(MenuHost.m_blockOffset.x, MenuHost.m_blockOffset.y + y, w, title, detail, accent, out float height);
-			y += height + Widgets.kFieldGap;
-			Widgets.endRow(ref y, ref row);
-		}
-
-		internal static void drawStatus(ref float y, float w, string text) => MenuHost.drawWrapped(ref y, w, UiText.small(text), Theme.statusLabel, MenuHost.kNoteGap);
-		internal static void drawNote(ref float y, float w, string text) => MenuHost.drawWrapped(ref y, w, UiText.small(text), Theme.valueLabel, MenuHost.kNoteGap);
-		internal static void drawNote(ref float y, float w, string text, Color tone) => MenuHost.drawWrapped(ref y, w, UiText.tinted(UiText.small(text), tone), Theme.valueLabel, MenuHost.kNoteGap);
-
-		internal static void drawWrapped(ref float y, float w, string text, GUIStyle baseStyle = null, float gap = Widgets.kFieldGap)
-		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, Widgets.RowPrefix.kLabel, null);
-			UiText.wrappedLabel(MenuHost.m_blockOffset.x, MenuHost.m_blockOffset.y + y, w, text, baseStyle ?? Theme.label, out float height);
-			y += height + gap;
-			Widgets.endRow(ref y, ref row);
 		}
 
 		private static bool blockCullable(int id, float top, float height)
@@ -394,7 +393,7 @@ namespace Trellis
 			return baseY + MenuHost.trimGap(MenuHost.bottomY(colYs));
 		}
 
-		private static MeasurePassScope beginMeasure(bool measuring, float w) => new MeasurePassScope(measuring, w);
+		private static MeasureScope beginMeasure(bool measuring, float w) => new MeasureScope(measuring, w);
 
 		private static float bottomY(Span<float> colYs)
 		{
@@ -409,12 +408,12 @@ namespace Trellis
 			return max;
 		}
 
-		private static float trimGap(float maxColY) => maxColY > 0f ? maxColY - Layout.kBlockGap : 0f;
+		private static float trimGap(float maxY) => maxY > 0f ? maxY - Layout.kBlockGap : 0f;
 
 		private static float columnWidth(float availableW, int cols)
 		{
 			float colW = (availableW - Layout.kBlockGap * (cols - 1)) / cols;
-			return colW > Layout.kMaxBlockW ? Layout.kMaxBlockW : colW;
+			return colW > Layout.kBlockMax ? Layout.kBlockMax : colW;
 		}
 
 		private static void planLayout(int[] blocks, float availableW, out int cols, out int[] indices, out int[] colAssignments, out bool measuring)
@@ -442,14 +441,16 @@ namespace Trellis
 			int signature = MenuHost.heightSignature(blocks);
 
 			bool hit = MenuHost.kLayoutStates.TryGetValue(stateKey, out LayoutState cached) && MenuHost.sameBlocks(cached.m_blocks, blocks);
-			if (hit && (resizeActive || (!resizeSettled && !entering && cached.m_heightSignature == signature && !MenuHost.anchorReleased(blocks, cached))))
+			bool reusable = hit && (resizeActive || (!resizeSettled && !entering && cached.m_heightSignature == signature && !MenuHost.anchorReleased(blocks, cached)));
+			if (reusable)
 			{
 				MenuHost.reuseCached(cached, out cols, out indices, out colAssignments, out measuring);
 				MenuHost.notePartition(layoutKey, blocks, cols, indices, colAssignments, frame, measuring);
 				return;
 			}
 			measuring = MenuHost.unmeasured(blocks);
-			if (hit && !cached.m_measuring && !resizeSettled && !entering && !measuring)
+			bool repairable = hit && !cached.m_measuring && !resizeSettled && !entering && !measuring;
+			if (repairable)
 			{
 				int heldAnchor = MenuHost.repairPartition(blocks, cached, widthCap, MenuHost.findAnchor(blocks), out cols, out indices, out colAssignments);
 				MenuHost.storeLayout(stateKey, blocks, signature, cols, indices, colAssignments, measuring, heldAnchor);
@@ -718,7 +719,7 @@ namespace Trellis
 			return heights;
 		}
 
-		private static long stateKey(int key, int widthCap) => ((long)key << 32) | (uint)widthCap;
+		private static long stateKey(int key, int widthCap) => ((long)key << FastMath.kIntBits) | (uint)widthCap;
 
 		private static void buildLayout(int[] blocks, int widthCap, out int cols, out int[] indices, out int[] colAssignments)
 		{
@@ -758,7 +759,7 @@ namespace Trellis
 				int hash = (int)Fnv.kOffsetBasis;
 				foreach (int block in blocks)
 				{
-					int quantized = MenuHost.kBlockMeasures.TryGetValue(block, out BlockMeasure measure) ? FastMath.roundToInt(measure.m_settledHeight / Packing.kQuantumPx) : Measure.kNoHeight;
+					int quantized = MenuHost.kBlockMeasures.TryGetValue(block, out BlockMeasure measure) ? FastMath.roundInt(measure.m_settledHeight / Packing.kQuantumPx) : Measure.kNoHeight;
 
 					hash = (hash ^ quantized) * Fnv.kPrime;
 				}
@@ -841,7 +842,7 @@ namespace Trellis
 
 			float[,] dpMax = new float[cols + 1, n + 1];
 
-			float[,] dpSumSq = new float[cols + 1, n + 1];
+			float[,] dpSq = new float[cols + 1, n + 1];
 
 			int[,] parent = new int[cols + 1, n + 1];
 			for (int i = 1; i <= n; i++)
@@ -849,7 +850,7 @@ namespace Trellis
 				float h = MenuHost.spanHeight(prefix, 0, i);
 				dpMax[1, i] = h;
 
-				dpSumSq[1, i] = h * h;
+				dpSq[1, i] = h * h;
 
 				parent[1, i] = 0;
 			}
@@ -860,7 +861,7 @@ namespace Trellis
 				{
 					int bestStart = c - 1;
 
-					float bestSumSq = float.MaxValue;
+					float bestSq = float.MaxValue;
 
 					float bestMax = float.MaxValue;
 					for (int j = c - 1; j < i; j++)
@@ -869,21 +870,21 @@ namespace Trellis
 
 						float candMax = FastMath.max(dpMax[c - 1, j], lastColumn);
 
-						float candSumSq = dpSumSq[c - 1, j] + lastColumn * lastColumn;
+						float candSq = dpSq[c - 1, j] + lastColumn * lastColumn;
 
-						bool better = candMax < bestMax - Packing.kScoreEpsilon || candMax <= bestMax + Packing.kScoreEpsilon && candSumSq < bestSumSq - Packing.kScoreEpsilon;
+						bool better = candMax < bestMax - Packing.kScoreEpsilon || candMax <= bestMax + Packing.kScoreEpsilon && candSq < bestSq - Packing.kScoreEpsilon;
 						if (!better)
 							continue;
 
 						bestMax = candMax;
 
-						bestSumSq = candSumSq;
+						bestSq = candSq;
 
 						bestStart = j;
 					}
 					dpMax[c, i] = bestMax;
 
-					dpSumSq[c, i] = bestSumSq;
+					dpSq[c, i] = bestSq;
 
 					parent[c, i] = bestStart;
 				}
@@ -954,7 +955,7 @@ namespace Trellis
 
 				hash = (hash ^ blocks.Length) * Fnv.kPrime;
 				foreach (int block in blocks)
-					hash = (hash ^ (int)block) * Fnv.kPrime;
+					hash = (hash ^ block) * Fnv.kPrime;
 				return hash;
 			}
 		}
@@ -974,7 +975,8 @@ namespace Trellis
 
 		private static bool sameInts(int[] a, int[] b)
 		{
-			if (a == null || b == null || a.Length != b.Length)
+			bool mismatch = a == null || b == null || a.Length != b.Length;
+			if (mismatch)
 				return false;
 
 			for (int i = 0; i < a.Length; i++)
@@ -1010,12 +1012,12 @@ namespace Trellis
 			}
 
 			Rect blockRect = RectMath.create(displayed.x, displayed.y, displayed.z, chromeH);
-			using (MenuAnimation.BlockEntryScope entry = measuring ? default : MenuAnimation.beginEntry(id, blockRect))
+			using (MenuAnimation.EntryScope entry = measuring ? default : MenuAnimation.beginEntry(id, blockRect))
 			{
 				if (!measuring)
 					MenuHost.noteHovered(id, blockRect);
 
-				Theme.drawBlockBg(blockRect);
+				Theme.drawBlock(blockRect);
 
 				float hopGlow = MenuAnimation.hopGlow(id);
 				if (hopGlow > 0f)
@@ -1025,11 +1027,11 @@ namespace Trellis
 
 				float prevWidth = MenuHost.m_contentW;
 
-				int prevBlock = MenuHost.m_currentBlock;
+				int prevBlock = MenuHost.m_block;
 
 				MenuHost.m_blockOffset = VectorMath.v2(displayed.x + Layout.kBlockPad, displayed.y + Layout.kBlockPad);
 				MenuHost.m_contentW = innerW;
-				MenuHost.m_currentBlock = id;
+				MenuHost.m_block = id;
 
 				Widgets.resetOccurrences();
 
@@ -1043,7 +1045,7 @@ namespace Trellis
 
 				MenuAnimation.beginMeasure();
 
-				MenuRowFlow.beginBlock(id);
+				RowFlow.beginBlock(id);
 
 				MenuHost.m_inBlock = true;
 
@@ -1058,9 +1060,9 @@ namespace Trellis
 				}
 				catch (Exception ex)
 				{
-					UiLog.logException($"MenuHost.drawBlock({id})", ex);
+					UiLog.exception($"MenuHost.drawBlock({id})", ex);
 
-					MenuRowFlow.abort();
+					RowFlow.abort();
 
 					ContentClip.unwind();
 
@@ -1075,23 +1077,23 @@ namespace Trellis
 					MenuHost.m_inBlock = false;
 				}
 
-				contentH = MenuRowFlow.endBlock(contentH, drewCleanly);
+				contentH = RowFlow.endBlock(contentH, drewCleanly);
 
 				MenuHost.m_blockOffset = prevOffset;
 				MenuHost.m_contentW = prevWidth;
-				MenuHost.m_currentBlock = prevBlock;
+				MenuHost.m_block = prevBlock;
 
 				float settledAdjust = MenuAnimation.consumeAdjust();
 				if (drewCleanly)
 				{
-					float newHeight = contentH + Layout.kBlockPad * 2f;
+					float height = contentH + Layout.kBlockPad * 2f;
 					MenuHost.kBlockMeasures[id] = new BlockMeasure
 					{
-						m_liveHeight = newHeight,
-						m_settledHeight = newHeight + settledAdjust
+						m_liveHeight = height,
+						m_settledHeight = height + settledAdjust
 					};
 
-					colYs[col] += newHeight + Layout.kBlockGap;
+					colYs[col] += height + Layout.kBlockGap;
 				}
 				else
 				{
@@ -1117,6 +1119,5 @@ namespace Trellis
 				MenuHost.kPageDrawers[index].Invoke(ref y, w);
 			return y;
 		}
-
 	}
 }

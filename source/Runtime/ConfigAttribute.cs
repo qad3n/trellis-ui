@@ -9,13 +9,9 @@ namespace Trellis
 	{
 		internal readonly ulong m_key;
 
-		internal ConfigAttribute()
-		{
-		}
+		internal ConfigAttribute() {}
 
-		internal ConfigAttribute(string pinned)
-		{
-		}
+		internal ConfigAttribute(string pinned) {}
 
 		internal ConfigAttribute(ulong key)
 		{

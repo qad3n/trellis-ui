@@ -17,8 +17,8 @@
 		internal static readonly DwellToken kFixation = new DwellToken(0.225f, 4f);
 
 		internal static readonly float kAnchorOmega = MotionMath.settleOmega(MotionTokens.kAnchorLoad.m_settleSeconds, MotionTokens.kCable.m_damping);
-		internal static readonly float kVentAcceleration = MotionMath.ventAcceleration(MotionTokens.kAnchorLoad.m_extentPx, MotionTokens.kAnchorLoad.m_ventSeconds);
-		internal static readonly float kLightVentAcceleration = MotionMath.ventAcceleration(MotionTokens.kLightLoad.m_extentPx, MotionTokens.kLightLoad.m_ventSeconds);
-		internal static readonly int kMaxSteps = (int)(MotionTokens.kSolver.m_maxCatchUp / MotionTokens.kSolver.m_stepSeconds);
+		internal static readonly float kAnchorVent = MotionMath.ventAcceleration(MotionTokens.kAnchorLoad.m_extentPx, MotionTokens.kAnchorLoad.m_ventSeconds);
+		internal static readonly float kLightVent = MotionMath.ventAcceleration(MotionTokens.kLightLoad.m_extentPx, MotionTokens.kLightLoad.m_ventSeconds);
+		internal static readonly int kMaxSteps = (int)(MotionTokens.kSolver.m_maxCatchup / MotionTokens.kSolver.m_stepSeconds);
 	}
 }

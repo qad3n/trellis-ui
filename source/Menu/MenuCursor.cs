@@ -10,7 +10,7 @@ namespace Trellis
 		private static bool m_cursorSaved;
 		private static int m_restoreUntil = -1;
 
-		private static void onMenuOpened()
+		private static void armCursor()
 		{
 			if (!MenuHost.m_cursorSaved)
 				return;
@@ -18,7 +18,7 @@ namespace Trellis
 			MenuHost.m_restoreUntil = Live.frameCount + MenuHost.kRestoreFrames;
 		}
 
-		private static void onMenuClosed()
+		private static void saveCursor()
 		{
 			MenuHost.m_savedCursor = VectorMath.flatten(Input.mousePosition);
 			MenuHost.m_cursorSaved = true;

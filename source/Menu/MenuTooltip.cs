@@ -4,17 +4,6 @@ namespace Trellis
 {
 	internal static partial class MenuHost
 	{
-		private static TooltipFrame m_frameTooltip;
-		private static TooltipFrame m_activeTooltip;
-		private static MotionValue m_tooltipLight;
-		private static Vector2 m_dwellPoint;
-		private static float m_dwellStart;
-		private static Vector2 m_tooltipPosition;
-		private static TooltipFrame m_tooltipMeasured;
-		private static int m_tooltipVersion = -1;
-		private static Vector2 m_tooltipTextSize;
-		private static Vector2 m_tooltipPreviewSize;
-
 		private static class Tooltip
 		{
 			internal const float kMaxW = 300f;
@@ -33,6 +22,17 @@ namespace Trellis
 			internal string m_preview;
 			internal string m_owner;
 		}
+
+		private static TooltipFrame m_frameTooltip;
+		private static TooltipFrame m_activeTooltip;
+		private static MotionValue m_tooltipLight;
+		private static Vector2 m_dwellPoint;
+		private static float m_dwellStart;
+		private static Vector2 m_tooltipPosition;
+		private static TooltipFrame m_tooltipMeasured;
+		private static int m_tooltipVersion = -1;
+		private static Vector2 m_tooltipText;
+		private static Vector2 m_tooltipPreview;
 
 		internal static bool tooltipPending => MenuHost.m_frameTooltip.m_owner != null;
 
@@ -104,9 +104,9 @@ namespace Trellis
 
 			TooltipFrame active = MenuHost.m_activeTooltip;
 
-			Vector2 textSize = MenuHost.m_tooltipTextSize;
+			Vector2 textSize = MenuHost.m_tooltipText;
 
-			Vector2 previewSize = MenuHost.m_tooltipPreviewSize;
+			Vector2 previewSize = MenuHost.m_tooltipPreview;
 
 			float gap = active.m_text != null && active.m_preview != null ? Tooltip.kSectionGap : 0f;
 
@@ -128,29 +128,30 @@ namespace Trellis
 
 			Gui.color = ColorMath.withAlpha(ColorMath.kWhite, drawAlpha * MenuHost.displayFade);
 
-			Theme.drawTooltipBg(RectMath.create(tooltipX, tooltipY, tooltipW, tooltipH));
+			Theme.drawTooltip(RectMath.create(tooltipX, tooltipY, tooltipW, tooltipH));
 
 			float textX = tooltipX + Tooltip.kPadX;
 
 			float textY = tooltipY + Tooltip.kPadY;
-			MenuHost.drawTooltipSection(textX, textY, textSize, active.m_text, Theme.tooltipLabel);
-			MenuHost.drawTooltipSection(textX, textY + textSize.y + gap, previewSize, active.m_preview, Theme.tooltipPreview);
+			MenuHost.drawSection(textX, textY, textSize, active.m_text, Theme.tooltipLabel);
+			MenuHost.drawSection(textX, textY + textSize.y + gap, previewSize, active.m_preview, Theme.tooltipPreview);
 			Gui.color = prev;
 		}
 
 		private static void measureTooltip()
 		{
 			TooltipFrame active = MenuHost.m_activeTooltip;
-			if (active.m_text == MenuHost.m_tooltipMeasured.m_text && active.m_preview == MenuHost.m_tooltipMeasured.m_preview && MenuHost.m_tooltipVersion == Theme.layoutVersion)
+			bool measured = active.m_text == MenuHost.m_tooltipMeasured.m_text && active.m_preview == MenuHost.m_tooltipMeasured.m_preview && MenuHost.m_tooltipVersion == Theme.layoutVersion;
+			if (measured)
 				return;
 
-			MenuHost.m_tooltipTextSize = MenuHost.measureTooltipSection(active.m_text, Theme.tooltipLabel);
-			MenuHost.m_tooltipPreviewSize = MenuHost.measureTooltipSection(active.m_preview, Theme.tooltipPreview);
+			MenuHost.m_tooltipText = MenuHost.measureSection(active.m_text, Theme.tooltipLabel);
+			MenuHost.m_tooltipPreview = MenuHost.measureSection(active.m_preview, Theme.tooltipPreview);
 			MenuHost.m_tooltipMeasured = active;
 			MenuHost.m_tooltipVersion = Theme.layoutVersion;
 		}
 
-		private static Vector2 measureTooltipSection(string text, GUIStyle style)
+		private static Vector2 measureSection(string text, GUIStyle style)
 		{
 			if (text == null)
 				return VectorMath.kZero2;
@@ -167,7 +168,7 @@ namespace Trellis
 			return VectorMath.v2(textW, style.CalcHeight(content, textW) + Tooltip.kMeasureSlack);
 		}
 
-		private static void drawTooltipSection(float x, float y, Vector2 size, string text, GUIStyle style)
+		private static void drawSection(float x, float y, Vector2 size, string text, GUIStyle style)
 		{
 			if (text == null)
 				return;

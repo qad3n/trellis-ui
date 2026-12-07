@@ -7,21 +7,6 @@ namespace Trellis
 {
 	internal static class ColorHex
 	{
-		internal const char kPrefix = '#';
-		private const char kQuote = '"';
-		private const char kListSeparator = ',';
-		private const string kUppercase = "0123456789ABCDEF";
-		private const byte kOpaque = 255;
-		private const int kCacheMax = 4096;
-		private const int kNotHex = -1;
-		private const string kRainbowList = "FF0000,FFAA00,FFFF00,00FF88,0088FF,AA00FF";
-
-		// same values as vanilla MiscExtensions.NamedColorHex
-		private static readonly Dictionary<string, string> kNamedColors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { { "aqua", "00ffff" }, { "black", "000000" }, { "blue", "0000ff" }, { "brown", "a52a2a" }, { "cyan", "00ffff" }, { "darkblue", "0000a0" }, { "fuchsia", "ff00ff" }, { "green", "008000" }, { "grey", "808080" }, { "lightblue", "add8e6" }, { "lime", "00ff00" }, { "magenta", "ff00ff" }, { "maroon", "800000" }, { "navy", "000080" }, { "olive", "808000" }, { "orange", "ffa500" }, { "purple", "800080" }, { "red", "ff0000" }, { "silver", "c0c0c0" }, { "teal", "008080" }, { "white", "ffffff" }, { "yellow", "ffff00" } };
-		private static readonly (byte r, byte g, byte b)[] kDefaultRainbow = ColorHex.parseList(ColorHex.kRainbowList);
-		// color Equals and GetHashCode are interop invokes
-		private static readonly Dictionary<int, string> kCache = new Dictionary<int, string>();
-
 		private static class Digits
 		{
 			internal const int kShortRgb = 3;
@@ -39,14 +24,29 @@ namespace Trellis
 		{
 			internal const int kNibbleShift = 4;
 			internal const int kNibbleMask = 0xF;
-			internal const int kLetterValue = 10;
+			internal const int kLetter = 10;
 			internal const int kRedShift = 24;
 			internal const int kGreenShift = 16;
 			internal const int kBlueShift = 8;
 		}
 
-		internal static bool hexDigit(char c) => ColorHex.nibble(c) != ColorHex.kNotHex;
-		internal static bool validHex(string value) => value != null && ColorHex.validHex(value.AsSpan());
+		internal const char kPrefix = '#';
+		private const char kQuote = '"';
+		private const char kListSeparator = ',';
+		private const string kUppercase = "0123456789ABCDEF";
+		private const byte kOpaque = 255;
+		private const int kCacheMax = 4096;
+		private const int kInvalid = -1;
+		private const string kRainbowList = "FF0000,FFAA00,FFFF00,00FF88,0088FF,AA00FF";
+
+		// same values as vanilla MiscExtensions.NamedColorHex
+		private static readonly Dictionary<string, string> kNamedColors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { { "aqua", "00ffff" }, { "black", "000000" }, { "blue", "0000ff" }, { "brown", "a52a2a" }, { "cyan", "00ffff" }, { "darkblue", "0000a0" }, { "fuchsia", "ff00ff" }, { "green", "008000" }, { "grey", "808080" }, { "lightblue", "add8e6" }, { "lime", "00ff00" }, { "magenta", "ff00ff" }, { "maroon", "800000" }, { "navy", "000080" }, { "olive", "808000" }, { "orange", "ffa500" }, { "purple", "800080" }, { "red", "ff0000" }, { "silver", "c0c0c0" }, { "teal", "008080" }, { "white", "ffffff" }, { "yellow", "ffff00" } };
+		private static readonly (byte r, byte g, byte b)[] kDefaultRainbow = ColorHex.parseList(ColorHex.kRainbowList);
+		// color Equals and GetHashCode are interop invokes
+		private static readonly Dictionary<int, string> kCache = new Dictionary<int, string>();
+
+		internal static bool digit(char c) => ColorHex.nibble(c) != ColorHex.kInvalid;
+		internal static bool valid(string value) => value != null && ColorHex.valid(value.AsSpan());
 
 		// legacy Text and IMGUI only render 6 and 8 digit hex
 		internal static bool tryExpand(string value, out string digits)
@@ -64,7 +64,7 @@ namespace Trellis
 				span = span[1..];
 			else if (ColorHex.kNamedColors.TryGetValue(span.ToString(), out digits))
 				return true;
-			if (!ColorHex.validHex(span))
+			if (!ColorHex.valid(span))
 				return false;
 
 			switch (span.Length)
@@ -97,7 +97,7 @@ namespace Trellis
 			return true;
 		}
 
-		internal static bool tryParseRgb(string value, out (byte r, byte g, byte b) rgb)
+		internal static bool tryParse(string value, out (byte r, byte g, byte b) rgb)
 		{
 			if (!ColorHex.tryExpand(value, out string digits))
 			{
@@ -124,7 +124,7 @@ namespace Trellis
 			List<(byte r, byte g, byte b)> result = new List<(byte r, byte g, byte b)>();
 			foreach (string part in csv.Split(ColorHex.kListSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
 			{
-				if (!ColorHex.tryParseRgb(part, out (byte r, byte g, byte b) rgb))
+				if (!ColorHex.tryParse(part, out (byte r, byte g, byte b) rgb))
 					continue;
 
 				result.Add(rgb);
@@ -170,11 +170,11 @@ namespace Trellis
 			ColorHex.append(builder, rgb.b);
 		}
 
-		private static bool validHex(ReadOnlySpan<char> value)
+		private static bool valid(ReadOnlySpan<char> value)
 		{
 			foreach (char c in value)
 			{
-				if (ColorHex.nibble(c) == ColorHex.kNotHex)
+				if (ColorHex.nibble(c) == ColorHex.kInvalid)
 					return false;
 			}
 			return true;
@@ -204,11 +204,11 @@ namespace Trellis
 			if (c >= '0' && c <= '9')
 				return c - '0';
 			if (c >= 'a' && c <= 'f')
-				return c - 'a' + Bits.kLetterValue;
+				return c - 'a' + Bits.kLetter;
 			if (c >= 'A' && c <= 'F')
-				return c - 'A' + Bits.kLetterValue;
+				return c - 'A' + Bits.kLetter;
 
-			return ColorHex.kNotHex;
+			return ColorHex.kInvalid;
 		}
 	}
 }

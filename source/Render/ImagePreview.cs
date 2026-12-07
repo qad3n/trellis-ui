@@ -13,8 +13,6 @@ namespace Trellis
 		private readonly int m_width;
 		private readonly int m_height;
 
-		internal Color mean { get; }
-
 		private ImagePreview(Color32[] pixels, int width, int height)
 		{
 			m_pixels = pixels;
@@ -22,6 +20,8 @@ namespace Trellis
 			m_height = height;
 			mean = ImagePreview.average(pixels);
 		}
+
+		internal Color mean { get; }
 
 		internal static ImagePreview capture(Texture2D texture, int maxTexels)
 		{
@@ -38,37 +38,6 @@ namespace Trellis
 				throw new InvalidOperationException($"mip {level} of a {texture.width}x{texture.height} image returned {span.Length} pixels, expected {width * height}");
 
 			return new ImagePreview(span.ToArray(), width, height);
-		}
-
-		// uv is in texture space with v up and clamps edges like the bilinear sampler
-		internal Color sample(float u, float v)
-		{
-			float x = FastMath.clamp(u * m_width - 0.5f, 0f, m_width - 1);
-
-			float y = FastMath.clamp(v * m_height - 0.5f, 0f, m_height - 1);
-
-			int x0 = FastMath.floorToInt(x);
-
-			int y0 = FastMath.floorToInt(y);
-
-			int x1 = FastMath.min(x0 + 1, m_width - 1);
-
-			int y1 = FastMath.min(y0 + 1, m_height - 1);
-
-			float tx = x - x0;
-
-			float ty = y - y0;
-
-			Color bottom = ColorMath.lerp(texel(x0, y0), texel(x1, y0), tx);
-
-			Color top = ColorMath.lerp(texel(x0, y1), texel(x1, y1), tx);
-			return ColorMath.lerp(bottom, top, ty);
-		}
-
-		private Color texel(int x, int y)
-		{
-			Color32 pixel = m_pixels[y * m_width + x];
-			return ColorMath.rgba(pixel.r / ImagePreview.kChannelScale, pixel.g / ImagePreview.kChannelScale, pixel.b / ImagePreview.kChannelScale, 1f);
 		}
 
 		private static Color average(Color32[] pixels)
@@ -103,6 +72,37 @@ namespace Trellis
 			while (level < lastLevel && FastMath.max(1, width >> level) * FastMath.max(1, height >> level) > maxTexels)
 				level++;
 			return level;
+		}
+
+		// uv is in texture space with v up and clamps edges like the bilinear sampler
+		internal Color sample(float u, float v)
+		{
+			float x = FastMath.clamp(u * m_width - 0.5f, 0f, m_width - 1);
+
+			float y = FastMath.clamp(v * m_height - 0.5f, 0f, m_height - 1);
+
+			int x0 = FastMath.floorInt(x);
+
+			int y0 = FastMath.floorInt(y);
+
+			int x1 = FastMath.min(x0 + 1, m_width - 1);
+
+			int y1 = FastMath.min(y0 + 1, m_height - 1);
+
+			float tx = x - x0;
+
+			float ty = y - y0;
+
+			Color bottom = ColorMath.lerp(texel(x0, y0), texel(x1, y0), tx);
+
+			Color top = ColorMath.lerp(texel(x0, y1), texel(x1, y1), tx);
+			return ColorMath.lerp(bottom, top, ty);
+		}
+
+		private Color texel(int x, int y)
+		{
+			Color32 pixel = m_pixels[y * m_width + x];
+			return ColorMath.rgba(pixel.r / ImagePreview.kChannelScale, pixel.g / ImagePreview.kChannelScale, pixel.b / ImagePreview.kChannelScale, 1f);
 		}
 	}
 }

@@ -152,6 +152,29 @@ dotnet_naming_rule.local_rule.symbols = local_symbols
 dotnet_naming_rule.local_rule.style = camel_style
 dotnet_naming_rule.local_rule.severity = silent
 
+csharp_style_prefer_top_level_statements = false:warning
+csharp_style_prefer_null_check_over_type_check = false:silent
+dotnet_style_prefer_is_null_check_over_reference_equality_method = false:silent
+csharp_style_prefer_not_pattern = false:silent
+csharp_style_prefer_pattern_matching = false:silent
+csharp_style_prefer_extended_property_pattern = false:silent
+csharp_style_throw_expression = false:silent
+csharp_style_conditional_delegate_call = false:silent
+csharp_style_prefer_index_operator = false:silent
+csharp_style_prefer_range_operator = false:silent
+csharp_style_deconstructed_variable_declaration = false:silent
+csharp_style_prefer_tuple_swap = false:silent
+csharp_style_prefer_utf8_string_literals = false:silent
+dotnet_style_prefer_compound_assignment = true:warning
+dotnet_style_prefer_simplified_boolean_expressions = true:warning
+dotnet_style_prefer_simplified_interpolation = true:warning
+dotnet_style_explicit_tuple_names = true:warning
+dotnet_diagnostic.IDE0005.severity = warning
+
+dotnet_style_allow_multiple_blank_lines_experimental = false:warning
+csharp_style_allow_embedded_statements_on_same_line_experimental = false:warning
+csharp_style_allow_blank_lines_between_consecutive_braces_experimental = false:warning
+
 # one flat namespace on purpose and config fields are public static by design
 dotnet_style_namespace_match_folder = false
 dotnet_diagnostic.IDE0130.severity = none

@@ -9,29 +9,29 @@ namespace Trellis
 	{
 		internal const int kFirstExtra = 2;
 		private const int kLastExtra = 6;
-		private const int kMaxHeldEvents = 8;
+		private const int kMaxHeld = 8;
 
+		// an imgui window doesnt stop a ugui raycast so one click hits both
+		private static readonly List<Func<bool>> kClaims = new List<Func<bool>>();
+		// disabling the current system promotes the next one and a host ui may spawn one while none is current
+		private static readonly List<EventSystem> kHeldEvents = new List<EventSystem>();
 		private static int m_inputFrame = -1;
 		private static int m_mouseFrame = -1;
 		private static float m_mouseX;
 		private static float m_mouseY;
-		private static bool m_rawMouseDown0;
-		private static bool m_mouseDown0Consumed;
+		private static bool m_rawDown0;
+		private static bool m_down0Consumed;
 		private static bool m_inputClaim;
 
-		internal static bool mouseDown0 => MenuHost.m_rawMouseDown0 && !MenuHost.m_mouseDown0Consumed;
-		internal static bool rawMouseDown0 => MenuHost.m_rawMouseDown0;
+		internal static bool mouseDown0 => MenuHost.m_rawDown0 && !MenuHost.m_down0Consumed;
+		internal static bool rawDown0 => MenuHost.m_rawDown0;
 
 		internal static bool mouseDown1 { get; private set; }
 		internal static bool mouseHeld0 { get; private set; }
 		internal static int extraButton { get; private set; }
 		internal static float scrollDelta { get; private set; }
 
-		// an imgui window doesnt stop a ugui raycast so one click hits both
-		private static readonly List<Func<bool>> kClaims = new List<Func<bool>>();
-		// disabling the current system promotes the next one and a host ui may spawn one while none is current
-		private static readonly List<EventSystem> kHeldEvents = new List<EventSystem>();
-		internal static void consumeMouseDown0() => MenuHost.m_mouseDown0Consumed = true;
+		internal static void consumeDown0() => MenuHost.m_down0Consumed = true;
 		internal static void consumeScroll() => MenuHost.scrollDelta = 0f;
 
 		internal static void cacheInput()
@@ -39,8 +39,8 @@ namespace Trellis
 			int frame = Live.frameCount;
 			if (MenuHost.m_inputFrame == frame)
 			{
-				MenuHost.m_rawMouseDown0 = false;
-				MenuHost.m_mouseDown0Consumed = false;
+				MenuHost.m_rawDown0 = false;
+				MenuHost.m_down0Consumed = false;
 				MenuHost.mouseDown1 = false;
 				MenuHost.extraButton = -1;
 				MenuHost.scrollDelta = 0f;
@@ -49,8 +49,8 @@ namespace Trellis
 
 			MenuHost.m_inputFrame = frame;
 			MenuHost.primeMouse(frame);
-			MenuHost.m_rawMouseDown0 = Input.GetMouseButtonDown(0);
-			MenuHost.m_mouseDown0Consumed = false;
+			MenuHost.m_rawDown0 = Input.GetMouseButtonDown(0);
+			MenuHost.m_down0Consumed = false;
 			MenuHost.mouseHeld0 = Input.GetMouseButton(0);
 			MenuHost.mouseDown1 = Input.GetMouseButtonDown(1);
 			MenuHost.extraButton = -1;
@@ -72,16 +72,6 @@ namespace Trellis
 
 		internal static void addClaim(Func<bool> claimed) => MenuHost.kClaims.Add(claimed);
 
-		private static bool overlayClaimed()
-		{
-			foreach (Func<bool> claimed in MenuHost.kClaims)
-			{
-				if (claimed())
-					return true;
-			}
-			return false;
-		}
-
 		internal static void applyClaims()
 		{
 			if (MenuHost.m_inputClaim || MenuHost.overlayClaimed())
@@ -93,12 +83,24 @@ namespace Trellis
 			MenuHost.enableEvents();
 		}
 
+		internal static Vector2 scaledMouse() => MenuHost.designMouse(Gui.designScale());
+
+		private static bool overlayClaimed()
+		{
+			foreach (Func<bool> claimed in MenuHost.kClaims)
+			{
+				if (claimed())
+					return true;
+			}
+			return false;
+		}
+
 		private static void holdEvents()
 		{
-			for (int i = 0; i < MenuHost.kMaxHeldEvents; i++)
+			for (int i = 0; i < MenuHost.kMaxHeld; i++)
 			{
 				EventSystem eventSystem = EventSystem.current;
-				if (!Live.isUnityAlive(eventSystem) || !eventSystem.enabled)
+				if (!Live.alive(eventSystem) || !eventSystem.enabled)
 					return;
 
 				eventSystem.enabled = false;
@@ -117,8 +119,6 @@ namespace Trellis
 			MenuHost.m_mouseX = mouse.x;
 			MenuHost.m_mouseY = mouse.y;
 		}
-
-		internal static Vector2 scaledMouse() => MenuHost.designMouse(Gui.designScale());
 
 		private static bool coversPoint(Vector2 mouse)
 		{
@@ -152,7 +152,7 @@ namespace Trellis
 
 			foreach (EventSystem saved in MenuHost.kHeldEvents)
 			{
-				if (!Live.isUnityAlive(saved))
+				if (!Live.alive(saved))
 					continue;
 
 				try
@@ -161,7 +161,7 @@ namespace Trellis
 				}
 				catch (Exception ex)
 				{
-					UiLog.logException("MenuHost.enableEvents", ex);
+					UiLog.exception("MenuHost.enableEvents", ex);
 				}
 			}
 

@@ -1,20 +1,13 @@
 ﻿using UnityEngine;
-using static Trellis.MenuHost;
 
 namespace Trellis
 {
 	internal static partial class Widgets
 	{
-		// a key that moves with the rects mints a new entry every frame
-		private static int m_scrollIds;
-		private static int m_barDragFrame = int.MinValue;
-
-		private static bool barDragged => Widgets.m_barDragFrame == Gui.frameCount || Widgets.m_barDragFrame == Gui.frameCount - 1;
-
 		private static class ScrollbarLayout
 		{
-			internal const float kMinThumbH = 20f;
-			internal const float kHitPadX = 6f;
+			internal const float kMinThumb = 20f;
+			internal const float kHitPad = 6f;
 			internal const float kTrackEpsilon = 0.1f;
 			internal const int kHoverSalt = 0x5C8B;
 			internal const int kPresenceSalt = 0x3A17;
@@ -22,6 +15,12 @@ namespace Trellis
 			internal const float kPresenceEpsilon = 0.004f;
 			internal const float kOpaqueAlpha = 0.999f;
 		}
+
+		// a key that moves with the rects mints a new entry every frame
+		private static int m_scrollIds;
+		private static int m_dragFrame = int.MinValue;
+
+		private static bool barDragged => Widgets.m_dragFrame == Gui.frameCount || Widgets.m_dragFrame == Gui.frameCount - 1;
 
 		internal static void easeScroll(ref ScrollState state, float scrollMax)
 		{
@@ -34,21 +33,21 @@ namespace Trellis
 			{
 				state.m_position.y = state.m_target.y;
 				state.m_shownY = state.m_target.y;
-				state.m_scrollMotion.snap(state.m_target.y);
+				state.m_motion.snap(state.m_target.y);
 				return;
 			}
 
 			if (moved || state.m_position.y != state.m_shownY)
-				state.m_scrollMotion.snap(state.m_position.y);
+				state.m_motion.snap(state.m_position.y);
 
-			state.m_scrollMotion.reel(state.m_target.y, MotionProfile.hand(1f, true));
+			state.m_motion.reel(state.m_target.y, MotionProfile.hand(1f, true));
 
-			float shown = FastMath.clamp(state.m_scrollMotion.sample(), 0f, scrollMax);
+			float shown = FastMath.clamp(state.m_motion.sample(), 0f, scrollMax);
 			state.m_position.y = shown;
 			state.m_shownY = shown;
 		}
 
-		internal static void readScrollAt(Rect viewRect, ref ScrollState state, float scrollMax, float scrollSpeed, Vector2 mousePosition)
+		internal static void readScroll(Rect viewRect, ref ScrollState state, float scrollMax, float scrollSpeed, Vector2 mousePosition)
 		{
 			Widgets.applyWheel(viewRect, ref state, scrollMax, scrollSpeed, mousePosition);
 			Widgets.easeScroll(ref state, scrollMax);
@@ -84,28 +83,28 @@ namespace Trellis
 
 		internal static bool drawScrollbar(float x, float y, float barW, float trackH, float scrollMax, ref ScrollState state)
 		{
-			bool interacted = Widgets.drawScrollbarCore(x, y, barW, trackH, scrollMax, ref state, MenuHost.scrollMouse, MenuHost.rawMouseDown0, 1f);
+			bool interacted = Widgets.scrollbarCore(x, y, barW, trackH, scrollMax, ref state, MenuHost.scrollMouse, MenuHost.rawDown0, 1f);
 			Widgets.easeScroll(ref state, scrollMax);
 			return interacted;
 		}
 
-		internal static void reserveScrollbar(float x, float y, float barW, float trackH, float scrollMax) => Widgets.reserveScrollbarAt(x, y, barW, trackH, scrollMax, MenuHost.scrollMouse);
-		internal static bool drawScrollbarAt(float x, float y, float barW, float trackH, float scrollMax, ref ScrollState state, Vector2 mousePosition, bool mouseDown, float alpha = 1f) => Widgets.drawScrollbarCore(x, y, barW, trackH, scrollMax, ref state, mousePosition, mouseDown, alpha);
+		internal static void reserveScrollbar(float x, float y, float barW, float trackH, float scrollMax) => Widgets.reserveScrollbar(x, y, barW, trackH, scrollMax, MenuHost.scrollMouse);
+		internal static bool scrollbarAt(float x, float y, float barW, float trackH, float scrollMax, ref ScrollState state, Vector2 mousePosition, bool mouseDown, float alpha = 1f) => Widgets.scrollbarCore(x, y, barW, trackH, scrollMax, ref state, mousePosition, mouseDown, alpha);
 		internal static bool scrollbarVisible(ref ScrollState state, float scrollMax) => Widgets.scrollbarPresence(ref state, scrollMax) > ScrollbarLayout.kPresenceEpsilon;
-		private static void readScroll(Rect viewRect, ref ScrollState state, float scrollMax, float scrollSpeed) => Widgets.readScrollAt(viewRect, ref state, scrollMax, scrollSpeed, MenuHost.scrollMouse);
+		private static void readScroll(Rect viewRect, ref ScrollState state, float scrollMax, float scrollSpeed) => Widgets.readScroll(viewRect, ref state, scrollMax, scrollSpeed, MenuHost.scrollMouse);
 
-		private static void reserveScrollbarAt(float x, float y, float barW, float trackH, float scrollMax, Vector2 mousePosition)
+		private static void reserveScrollbar(float x, float y, float barW, float trackH, float scrollMax, Vector2 mousePosition)
 		{
 			if (scrollMax <= 0f)
 				return;
-			if (!MenuHost.rawMouseDown0)
+			if (!MenuHost.rawDown0)
 				return;
 
-			Rect hit = RectMath.create(x - ScrollbarLayout.kHitPadX, y, barW + ScrollbarLayout.kHitPadX * 2f, trackH);
+			Rect hit = RectMath.create(x - ScrollbarLayout.kHitPad, y, barW + ScrollbarLayout.kHitPad * 2f, trackH);
 			if (!RectMath.contains(hit, mousePosition))
 				return;
 
-			MenuHost.consumeMouseDown0();
+			MenuHost.consumeDown0();
 		}
 
 		private static int trackKey(ref ScrollState state, int salt)
@@ -141,7 +140,7 @@ namespace Trellis
 			return state.m_thumbH;
 		}
 
-		private static bool drawScrollbarCore(float x, float y, float barW, float trackH, float scrollMax, ref ScrollState state, Vector2 mousePosition, bool mouseDown, float alpha)
+		private static bool scrollbarCore(float x, float y, float barW, float trackH, float scrollMax, ref ScrollState state, Vector2 mousePosition, bool mouseDown, float alpha)
 		{
 			bool scrollable = scrollMax > 0f;
 			if (!scrollable)
@@ -155,7 +154,7 @@ namespace Trellis
 
 			float contentH = scrollMax + trackH;
 
-			float targetH = FastMath.max(ScrollbarLayout.kMinThumbH, trackH * (trackH / contentH));
+			float targetH = FastMath.max(ScrollbarLayout.kMinThumb, trackH * (trackH / contentH));
 
 			float thumbH = Widgets.easeThumb(ref state, trackH, targetH, scrollable);
 
@@ -172,9 +171,9 @@ namespace Trellis
 
 			float thumbY = y + thumbOffset;
 
-			Rect trackHit = RectMath.create(x - ScrollbarLayout.kHitPadX, y, barW + ScrollbarLayout.kHitPadX * 2f, trackH);
+			Rect trackHit = RectMath.create(x - ScrollbarLayout.kHitPad, y, barW + ScrollbarLayout.kHitPad * 2f, trackH);
 
-			Rect thumbHit = RectMath.create(x - ScrollbarLayout.kHitPadX, thumbY, barW + ScrollbarLayout.kHitPadX * 2f, thumbH);
+			Rect thumbHit = RectMath.create(x - ScrollbarLayout.kHitPad, thumbY, barW + ScrollbarLayout.kHitPad * 2f, thumbH);
 
 			int hoverKey = Widgets.trackKey(ref state, ScrollbarLayout.kHoverSalt);
 
@@ -184,19 +183,19 @@ namespace Trellis
 			if (alpha < ScrollbarLayout.kOpaqueAlpha)
 				Gui.color = ColorMath.fade(prev, alpha);
 
-			Rect thumbRect = Gui.snapRect(RectMath.create(x, thumbY, barW, thumbH));
+			Rect thumbRect = Gui.snap(RectMath.create(x, thumbY, barW, thumbH));
 
 			Texture2D trackTexture = Theme.scrollTrack;
 
 			float aboveH = RectMath.y(thumbRect) - y;
 			if (aboveH > 0f)
-				Gui.drawTextureSnapped(RectMath.create(x, y, barW, aboveH), trackTexture);
+				Gui.drawSnapped(RectMath.create(x, y, barW, aboveH), trackTexture);
 
 			float belowY = RectMath.yMax(thumbRect);
 
 			float belowH = y + trackH - belowY;
 			if (belowH > 0f)
-				Gui.drawTextureSnapped(RectMath.create(x, belowY, barW, belowH), trackTexture);
+				Gui.drawSnapped(RectMath.create(x, belowY, barW, belowH), trackTexture);
 
 			Gui.drawTexture(thumbRect, Theme.scrollThumb);
 
@@ -234,7 +233,7 @@ namespace Trellis
 
 				userInteracted = true;
 
-				MenuHost.consumeMouseDown0();
+				MenuHost.consumeDown0();
 			}
 
 			if (state.m_dragging)
@@ -256,7 +255,7 @@ namespace Trellis
 			}
 
 			if (state.m_dragging)
-				Widgets.m_barDragFrame = Gui.frameCount;
+				Widgets.m_dragFrame = Gui.frameCount;
 			return userInteracted;
 		}
 	}

@@ -1,12 +1,11 @@
 ﻿using System;
 using UnityEngine;
-using static Trellis.MenuHost;
 
 namespace Trellis
 {
 	internal static partial class Widgets
 	{
-		private static class SelectableListLayout
+		private static class ListLayout
 		{
 			internal const float kBgInset = 4f;
 			internal const float kRowGap = 4f;
@@ -14,16 +13,16 @@ namespace Trellis
 			internal const float kHoverEpsilon = 0.001f;
 		}
 
+		private static Vector2 m_listMouse;
+
 		// the mouse in clip local space is offscreen when the list is not interactive
 		internal static Vector2 listMouse => Widgets.m_listMouse;
 
-		private static Vector2 m_listMouse;
-
-		internal static int drawSelectableList(float x, float y, float w, float listH, ref ScrollState scroll, int count, Func<int, float> rowHeight, float barW, float gutter, float scrollSpeed, bool interactive, Action<int, Rect, float> drawRow, bool reserveBar = false)
+		internal static int drawSelectable(float x, float y, float w, float listH, ref ScrollState scroll, int count, Func<int, float> rowHeight, float barW, float gutter, float scrollSpeed, bool interactive, Action<int, Rect, float> drawRow, bool reserveBar = false)
 		{
 			float totalH = 0f;
 			for (int i = 0; i < count; i++)
-				totalH += rowHeight(i) + SelectableListLayout.kRowGap;
+				totalH += rowHeight(i) + ListLayout.kRowGap;
 
 			float scrollMax = LayoutMath.scrollMax(totalH, listH);
 
@@ -37,8 +36,8 @@ namespace Trellis
 
 			float contentW = reserved ? w - barW - gutter : w;
 
-			Rect bgRect = RectMath.create(x - SelectableListLayout.kBgInset, y - SelectableListLayout.kBgInset, contentW + SelectableListLayout.kBgInset, listH + SelectableListLayout.kBgInset * 2f);
-			Theme.drawLogBg(bgRect);
+			Rect bgRect = RectMath.create(x - ListLayout.kBgInset, y - ListLayout.kBgInset, contentW + ListLayout.kBgInset, listH + ListLayout.kBgInset * 2f);
+			Theme.drawLog(bgRect);
 
 			Rect viewRect = RectMath.create(x, y, w, listH);
 			if (interactive)
@@ -52,7 +51,7 @@ namespace Trellis
 			Vector2 clipMouse = interactive ? VectorMath.v2(MenuHost.scrollMouse.x - x, MenuHost.scrollMouse.y - y) : MenuHost.kOffscreenMouse;
 			Widgets.m_listMouse = clipMouse;
 
-			int listKey = Widgets.trackKey(ref scroll, SelectableListLayout.kHoverSalt);
+			int listKey = Widgets.trackKey(ref scroll, ListLayout.kHoverSalt);
 
 			Gui.beginClip(viewRect);
 
@@ -64,16 +63,16 @@ namespace Trellis
 					float rowH = rowHeight(i);
 					if (entryY + rowH < 0f || entryY > listH)
 					{
-						entryY += rowH + SelectableListLayout.kRowGap;
+						entryY += rowH + ListLayout.kRowGap;
 						continue;
 					}
 
 					Rect rowRect = RectMath.create(0f, entryY, contentW, rowH);
-					Widgets.drawRowBg(rowRect, unchecked(listKey * Widgets.kKeyMix) ^ i, RectMath.contains(rowRect, clipMouse), false);
+					Widgets.drawRow(rowRect, unchecked(listKey * Widgets.kKeyMix) ^ i, RectMath.contains(rowRect, clipMouse), false);
 
 					drawRow(i, rowRect, contentW);
 
-					entryY += rowH + SelectableListLayout.kRowGap;
+					entryY += rowH + ListLayout.kRowGap;
 				}
 			}
 			finally
@@ -82,7 +81,8 @@ namespace Trellis
 			}
 
 			int clicked = -1;
-			if (interactive && RectMath.contains(viewRect, MenuHost.scrollMouse) && MenuHost.scrollMouse.x < x + contentW && MenuHost.mouseDown0)
+			bool pressed = interactive && RectMath.contains(viewRect, MenuHost.scrollMouse) && MenuHost.scrollMouse.x < x + contentW && MenuHost.mouseDown0;
+			if (pressed)
 				clicked = Widgets.rowAt(count, rowHeight, MenuHost.scrollMouse.y - y + scroll.m_position.y);
 
 			if (barVisible)
@@ -91,16 +91,16 @@ namespace Trellis
 		}
 
 		// a list inside the block flow that shrinks to its rows and scrolls past maxH
-		internal static int drawListPane(ref float y, float w, float maxH, ref ScrollState scroll, int count, Func<int, float> rowHeight, Action<int, Rect, float> drawRow, out int hovered)
+		internal static int drawPane(ref float y, float w, float maxH, ref ScrollState scroll, int count, Func<int, float> rowHeight, Action<int, Rect, float> drawRow, out int hovered)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kList, null);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kList, null);
 
-			float contentH = -SelectableListLayout.kRowGap;
+			float contentH = -ListLayout.kRowGap;
 			for (int i = 0; i < count; i++)
-				contentH += rowHeight(i) + SelectableListLayout.kRowGap;
+				contentH += rowHeight(i) + ListLayout.kRowGap;
 
 			// the background bleeds past the list so pull the list in to keep the box on the column
-			float inset = SelectableListLayout.kBgInset;
+			float inset = ListLayout.kBgInset;
 			Rect pane = RectMath.create(MenuHost.m_blockOffset.x + inset, MenuHost.m_blockOffset.y + y + inset, w - inset, FastMath.clamp(contentH, 0f, maxH));
 
 			bool inside = Widgets.hovering(pane);
@@ -109,14 +109,14 @@ namespace Trellis
 
 			int clicked = -1;
 			if (!MenuHost.rowCullable(RectMath.y(pane), RectMath.h(pane)))
-				clicked = Widgets.drawSelectableList(RectMath.x(pane), RectMath.y(pane), RectMath.w(pane), RectMath.h(pane), ref scroll, count, rowHeight, ScrollLayout.kBarWidth, ScrollLayout.kGutter, ScrollLayout.kSpeed, Gui.enabled, drawRow);
+				clicked = Widgets.drawSelectable(RectMath.x(pane), RectMath.y(pane), RectMath.w(pane), RectMath.h(pane), ref scroll, count, rowHeight, ScrollLayout.kBarWidth, ScrollLayout.kGutter, ScrollLayout.kSpeed, Gui.enabled, drawRow);
 
 			y += RectMath.h(pane) + inset * 2f + Widgets.kFieldGap;
 			Widgets.endRow(ref y, ref row);
 			return clicked;
 		}
 
-		internal static void drawRowBg(Rect rowRect, int hoverKey, bool hovered, bool selected)
+		internal static void drawRow(Rect rowRect, int hoverKey, bool hovered, bool selected)
 		{
 			float hoverT = MenuAnimation.hoverProgress(hoverKey, hovered && !Widgets.dragActive);
 
@@ -125,19 +125,19 @@ namespace Trellis
 
 			if (selected)
 			{
-				Gui.drawTextureSnapped(rowRect, Theme.accentFaint);
+				Gui.drawSnapped(rowRect, Theme.accentFaint);
 				Gui.drawStroke(Gui.leftEdge(rowRect, ThemeConstants.Chrome.kAccentLine), Theme.accentBar);
 			}
 
-			if (hoverT <= SelectableListLayout.kHoverEpsilon)
+			if (hoverT <= ListLayout.kHoverEpsilon)
 				return;
 
 			Widgets.drawFaded(rowRect, Theme.accentFaint, hoverT);
 		}
 
-		internal static void drawEmptyList(float x, float y, float w, float listH, string message)
+		internal static void emptyList(float x, float y, float w, float listH, string message)
 		{
-			Theme.drawLogBg(RectMath.create(x - SelectableListLayout.kBgInset, y - SelectableListLayout.kBgInset, w + SelectableListLayout.kBgInset, listH + SelectableListLayout.kBgInset * 2f));
+			Theme.drawLog(RectMath.create(x - ListLayout.kBgInset, y - ListLayout.kBgInset, w + ListLayout.kBgInset, listH + ListLayout.kBgInset * 2f));
 
 			UiText.alignedLabel(RectMath.create(x, y, w, listH), message, Theme.valueLabel, TextAnchor.MiddleCenter);
 		}
@@ -153,10 +153,10 @@ namespace Trellis
 				float rowH = rowHeight(i);
 				if (localY < offset + rowH)
 					return i;
-				if (localY < offset + rowH + SelectableListLayout.kRowGap)
+				if (localY < offset + rowH + ListLayout.kRowGap)
 					return -1;
 
-				offset += rowH + SelectableListLayout.kRowGap;
+				offset += rowH + ListLayout.kRowGap;
 			}
 			return -1;
 		}

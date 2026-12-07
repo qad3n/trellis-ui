@@ -1,11 +1,19 @@
 ﻿using System;
 using UnityEngine;
-using static Trellis.Widgets;
 
 namespace Trellis
 {
 	internal static partial class MenuHost
 	{
+		private static class PopupLayout
+		{
+			internal const float kWidth = 360f;
+			internal const float kButtonW = 90f;
+			internal const float kButtonH = 32f;
+			internal const float kPad = 20f;
+			internal const float kButtonGap = 10f;
+		}
+
 		private const string kPopupId = "menu_popup";
 		private const float kScrimAlpha = 0.5f;
 
@@ -15,16 +23,7 @@ namespace Trellis
 		private static Action m_onConfirm;
 		private static string m_popupMeasured;
 		private static int m_popupVersion = -1;
-		private static float m_popupTextH;
-
-		private static class PopupLayout
-		{
-			internal const float kWidth = 360f;
-			internal const float kButtonW = 90f;
-			internal const float kButtonH = 32f;
-			internal const float kPad = 20f;
-			internal const float kButtonGap = 10f;
-		}
+		private static float m_messageH;
 
 		internal static void showConfirm(string message, Action onConfirm)
 		{
@@ -67,11 +66,11 @@ namespace Trellis
 				content.text = MenuHost.m_popupMessage;
 
 				float textW = PopupLayout.kWidth - PopupLayout.kPad * 2f;
-				MenuHost.m_popupTextH = Theme.popupLabel.CalcHeight(content, textW);
+				MenuHost.m_messageH = Theme.popupLabel.CalcHeight(content, textW);
 				MenuHost.m_popupMeasured = MenuHost.m_popupMessage;
 				MenuHost.m_popupVersion = Theme.layoutVersion;
 			}
-			return MenuHost.m_popupTextH;
+			return MenuHost.m_messageH;
 		}
 
 		private static void layoutPopup(out float popupX, out float popupY, out float popupH, out float textH)
@@ -113,7 +112,7 @@ namespace Trellis
 				return;
 			if (string.IsNullOrEmpty(MenuHost.m_popupMessage))
 				return;
-			if (MenuHost.pollPopupKeys())
+			if (MenuHost.pollKeys())
 				return;
 			if (!MenuHost.mouseDown0)
 				return;
@@ -121,7 +120,7 @@ namespace Trellis
 			MenuHost.popupButtons(out Rect okRect, out Rect cancelRect);
 			if (RectMath.contains(okRect, MenuHost.mousePosition))
 			{
-				MenuHost.consumeMouseDown0();
+				MenuHost.consumeDown0();
 				MenuHost.confirmPopup();
 				return;
 			}
@@ -129,16 +128,16 @@ namespace Trellis
 			if (!(MenuHost.m_popupConfirm && RectMath.contains(cancelRect, MenuHost.mousePosition)))
 				return;
 
-			MenuHost.consumeMouseDown0();
+			MenuHost.consumeDown0();
 			MenuHost.cancelPopup();
 		}
 
 		// a focused field or an armed keybind capture owns the keyboard and the menu toggle key always wins
-		private static bool pollPopupKeys()
+		private static bool pollKeys()
 		{
 			Event current = Event.current;
 
-			bool free = current.type == EventType.KeyDown && TextInputFocus.activeName == null && !Widgets.capturingKeybind && !MenuHost.togglesMenu(current.keyCode);
+			bool free = current.type == EventType.KeyDown && InputFocus.activeName == null && !Widgets.capturingKeybind && !MenuHost.toggles(current.keyCode);
 			if (!free)
 				return false;
 
@@ -194,7 +193,7 @@ namespace Trellis
 
 			Gui.color = ColorMath.kWhite;
 
-			Theme.drawRoundedTint(RectMath.create(MenuHost.m_winX, MenuHost.m_winY, MenuHost.winW, MenuHost.winH), ColorMath.withAlpha(ColorMath.kBlack, FastMath.clamp01(MenuHost.kScrimAlpha * AnimationConfig.DimStrength) * MenuHost.displayFade * popupAlpha));
+			Theme.drawTint(RectMath.create(MenuHost.m_winX, MenuHost.m_winY, MenuHost.winW, MenuHost.winH), ColorMath.withAlpha(ColorMath.kBlack, FastMath.clamp01(MenuHost.kScrimAlpha * AnimationConfig.DimStrength) * MenuHost.displayFade * popupAlpha));
 
 			Gui.color = ColorMath.withAlpha(ColorMath.kWhite, MenuHost.displayFade);
 
@@ -202,7 +201,7 @@ namespace Trellis
 
 			using (MenuAnimation.beginSheet(MenuHost.kPopupId, MotionMath.extent(PopupLayout.kWidth, popupH)))
 			{
-				Theme.drawPopupBg(RectMath.create(popupX, popupY, PopupLayout.kWidth, popupH));
+				Theme.drawPopup(RectMath.create(popupX, popupY, PopupLayout.kWidth, popupH));
 				Theme.kScratchContent.text = MenuHost.m_popupMessage;
 
 				float textW = PopupLayout.kWidth - PopupLayout.kPad * 2f;

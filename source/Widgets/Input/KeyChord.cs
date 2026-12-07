@@ -38,26 +38,13 @@ namespace Trellis
 		internal int count => m_keys == null ? 0 : m_keys.Length;
 		internal bool bound => m_keys != null;
 		internal KeyCode this[int index] => m_keys[index];
-
-		internal bool contains(KeyCode key) => m_keys != null && Array.IndexOf(m_keys, key) >= 0;
-
-		internal bool covers(KeyChord other)
-		{
-			for (int i = 0; i < other.count; i++)
-			{
-				if (!this.contains(other[i]))
-					return false;
-			}
-			return true;
-		}
-
-		public bool Equals(KeyChord other) => this.count == other.count && this.covers(other);
-		public override bool Equals(object other) => other is KeyChord chord && this.Equals(chord);
+		public bool Equals(KeyChord other) => count == other.count && covers(other);
+		public override bool Equals(object other) => other is KeyChord chord && Equals(chord);
 
 		public override int GetHashCode()
 		{
-			int hash = this.count;
-			for (int i = 0; i < this.count; i++)
+			int hash = count;
+			for (int i = 0; i < count; i++)
 				hash ^= (int)m_keys[i] * Widgets.kKeyMix;
 			return hash;
 		}
@@ -75,6 +62,18 @@ namespace Trellis
 				text.Append(m_keys[i].ToString());
 			}
 			return text.ToString();
+		}
+
+		internal bool contains(KeyCode key) => m_keys != null && Array.IndexOf(m_keys, key) >= 0;
+
+		internal bool covers(KeyChord other)
+		{
+			for (int i = 0; i < other.count; i++)
+			{
+				if (!contains(other[i]))
+					return false;
+			}
+			return true;
 		}
 	}
 }

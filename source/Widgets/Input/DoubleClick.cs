@@ -2,8 +2,6 @@
 {
 	internal static partial class Widgets
 	{
-		private const float kDoubleClickSeconds = 0.35f;
-
 		internal struct DoubleClick
 		{
 			private int m_lastKey;
@@ -14,7 +12,7 @@
 			{
 				float now = Gui.unscaledTime;
 
-				bool repeat = m_armed && key == m_lastKey && now - m_lastTime <= Widgets.kDoubleClickSeconds;
+				bool repeat = m_armed && key == m_lastKey && now - m_lastTime <= Widgets.kClickSeconds;
 				m_armed = !repeat;
 				m_lastKey = key;
 				m_lastTime = now;
@@ -23,5 +21,7 @@
 
 			internal void reset() => m_armed = false;
 		}
+
+		private const float kClickSeconds = 0.35f;
 	}
 }

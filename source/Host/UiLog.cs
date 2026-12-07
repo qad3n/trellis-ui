@@ -17,6 +17,6 @@ namespace Trellis
 		internal static void info(string message) => UiLog.m_info?.Invoke(message);
 		internal static void warn(string message) => UiLog.m_warn?.Invoke(message);
 		internal static void trace(string location) => UiLog.m_trace?.Invoke(location);
-		internal static void logException(string location, Exception exception) => UiLog.m_exception?.Invoke(location, exception);
+		internal static void exception(string location, Exception exception) => UiLog.m_exception?.Invoke(location, exception);
 	}
 }

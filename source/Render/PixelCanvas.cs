@@ -17,7 +17,8 @@ namespace Trellis
 
 		internal bool resize(int pixelWidth, int pixelHeight)
 		{
-			if (Live.isUnityAlive(m_texture) && pixelWidth == m_width && pixelHeight == m_height)
+			bool current = Live.alive(m_texture) && pixelWidth == m_width && pixelHeight == m_height;
+			if (current)
 				return false;
 
 			allocate(FastMath.max(1, pixelWidth), FastMath.max(1, pixelHeight));
@@ -64,9 +65,10 @@ namespace Trellis
 				span[y * m_width + x] = color;
 		}
 
-		internal void setPixel(int x, int y, Color32 color)
+		internal void set(int x, int y, Color32 color)
 		{
-			if (x < 0 || x >= m_width || y < 0 || y >= m_height)
+			bool outside = x < 0 || x >= m_width || y < 0 || y >= m_height;
+			if (outside)
 				return;
 
 			m_pixels.AsSpan()[y * m_width + x] = color;

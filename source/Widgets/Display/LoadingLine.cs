@@ -1,14 +1,9 @@
 ﻿using UnityEngine;
-using static Trellis.MenuHost;
 
 namespace Trellis
 {
 	internal static partial class Widgets
 	{
-		private const float kLoadingH = 20f;
-		private const float kLoadingGap = Widgets.kFieldGap;
-		private const string kLoadingText = "working";
-
 		private static class LoadingDots
 		{
 			internal const int kCount = 3;
@@ -19,9 +14,13 @@ namespace Trellis
 			private const float kTextGap = 8f;
 		}
 
-		internal static void drawLoadingLine(ref float y, float w, string text)
+		private const float kLoadingH = 20f;
+		private const float kLoadingGap = Widgets.kFieldGap;
+		private const string kLoadingText = "working";
+
+		internal static void drawLoading(ref float y, float w, string text)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kLabel, null);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kLabel, null);
 
 			float rowX = MenuHost.m_blockOffset.x;
 

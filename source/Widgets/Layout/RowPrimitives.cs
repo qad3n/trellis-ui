@@ -1,26 +1,18 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace Trellis
 {
 	internal static partial class Widgets
 	{
-		internal const int kMarkupCacheMax = 1 << 9;
-
-		private static readonly Dictionary<(string prefix, int index), string> kIndexedIds = new Dictionary<(string prefix, int index), string>();
-		private static readonly Dictionary<(int block, string prefix, string label, int occurrence), string> kWidgetIds = new Dictionary<(int block, string prefix, string label, int occurrence), string>();
-		private static readonly Dictionary<(int block, string prefix, string label), int> kOccurrences = new Dictionary<(int block, string prefix, string label), int>();
-		private static readonly EvictingCache<(int count, string noun, string inner, string trailing), string> kCountLines = new EvictingCache<(int count, string noun, string inner, string trailing), string>(Widgets.kMarkupCacheMax);
-
-		internal static class InfoRowLayout
+		internal static class InfoLayout
 		{
 			internal const float kRowHeight = 22f;
 			internal const float kRowAdvance = 24f;
 			// verdana line box is 1.215 em so 14px needs 18
-			internal const float kSubHeaderHeight = 18f;
-			internal const float kSubHeaderAdvance = 22f;
-			internal const float kSubHeaderTopGap = 14f;
+			internal const float kSubHeight = 18f;
+			internal const float kSubAdvance = 22f;
+			internal const float kSubGap = 14f;
 			internal const float kLabelRatio = 0.44f;
 			internal const float kValueGap = ThemeConstants.Space.kBase;
 			internal const float kStackedAdvance = 20f;
@@ -32,6 +24,13 @@ namespace Trellis
 			internal const float kHeight = 20f;
 			internal const float kAdvance = 28f;
 		}
+
+		private const int kMarkupMax = 1 << 9;
+
+		private static readonly Dictionary<(string prefix, int index), string> kIndexedIds = new Dictionary<(string prefix, int index), string>();
+		private static readonly Dictionary<(int block, string prefix, string label, int occurrence), string> kWidgetIds = new Dictionary<(int block, string prefix, string label, int occurrence), string>();
+		private static readonly Dictionary<(int block, string prefix, string label), int> kOccurrences = new Dictionary<(int block, string prefix, string label), int>();
+		private static readonly EvictingCache<(int count, string noun, string inner, string trailing), string> kCountLines = new EvictingCache<(int count, string noun, string inner, string trailing), string>(Widgets.kMarkupMax);
 
 		internal static string indexedId(string prefix, int index)
 		{
@@ -46,36 +45,36 @@ namespace Trellis
 
 		internal static void resetOccurrences() => Widgets.kOccurrences.Clear();
 
-		internal static float infoRowHeight(float w, string value) => Widgets.fitsInline(w, value) ? InfoRowLayout.kRowAdvance : InfoRowLayout.kStackedAdvance + Widgets.stackedHeight(w, value);
+		internal static float infoHeight(float w, string value) => Widgets.fitsInline(w, value) ? InfoLayout.kRowAdvance : InfoLayout.kStackedAdvance + Widgets.stackedHeight(w, value);
 
-		internal static void drawInfoRowAt(ref float y, float x, float w, string label, string value)
+		internal static void infoAt(ref float y, float x, float w, string label, string value)
 		{
 			if (Widgets.fitsInline(w, value))
 			{
-				UiText.keyValueRow(RectMath.create(x, y, w, InfoRowLayout.kRowHeight), label, value, InfoRowLayout.kLabelRatio, InfoRowLayout.kValueGap, Theme.label, Theme.valueLabel);
+				UiText.pair(RectMath.create(x, y, w, InfoLayout.kRowHeight), label, value, InfoLayout.kLabelRatio, InfoLayout.kValueGap, Theme.label, Theme.valueLabel);
 
-				y += InfoRowLayout.kRowAdvance;
+				y += InfoLayout.kRowAdvance;
 				return;
 			}
-			UiText.fittedLabel(RectMath.create(x, y, w, InfoRowLayout.kRowHeight), UiText.bold(label), Theme.label, TextAnchor.MiddleLeft);
+			UiText.fittedLabel(RectMath.create(x, y, w, InfoLayout.kRowHeight), UiText.bold(label), Theme.label, TextAnchor.MiddleLeft);
 
-			y += InfoRowLayout.kStackedAdvance;
+			y += InfoLayout.kStackedAdvance;
 
 			float valueH = Widgets.stackedHeight(w, value);
-			UiText.alignedLabel(RectMath.create(x + InfoRowLayout.kStackedIndent, y, Widgets.stackedWidth(w), valueH), value, UiText.wrapStyle(Theme.valueLabel), TextAnchor.MiddleLeft);
+			UiText.alignedLabel(RectMath.create(x + InfoLayout.kStackedIndent, y, Widgets.stackedWidth(w), valueH), value, UiText.wrapStyle(Theme.valueLabel), TextAnchor.MiddleLeft);
 
 			y += valueH;
 		}
 
-		internal static void drawInfoRow(ref float y, float w, string label, string value, string tooltip = null)
+		internal static void drawInfo(ref float y, float w, string label, string value, string tooltip = null)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kInfo, label);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kInfo, label);
 
 			float screenY = MenuHost.m_blockOffset.y + y;
 
 			float start = screenY;
 
-			Widgets.drawInfoRowAt(ref screenY, MenuHost.m_blockOffset.x, w, label, value);
+			Widgets.infoAt(ref screenY, MenuHost.m_blockOffset.x, w, label, value);
 			if (tooltip != null && Gui.enabled)
 				MenuHost.hoverTooltip(RectMath.create(MenuHost.m_blockOffset.x, start, w, screenY - start), tooltip);
 
@@ -83,41 +82,49 @@ namespace Trellis
 			Widgets.endRow(ref y, ref row);
 		}
 
-		internal static void drawSubHeader(ref float y, float w, string text, string tooltip = null)
+		internal static void drawSubhead(ref float y, float w, string text, string tooltip = null)
 		{
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kSubHeader, null);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kSubHeader, null);
 
 			// the gap splits a subsection from the rows above but a block that opens on one needs none
 			if (y > 0f)
-				y += InfoRowLayout.kSubHeaderTopGap;
+				y += InfoLayout.kSubGap;
 
 			float screenY = MenuHost.m_blockOffset.y + y;
-			Widgets.drawSubHeaderAt(ref screenY, MenuHost.m_blockOffset.x, w, text, tooltip);
+			Widgets.subheadAt(ref screenY, MenuHost.m_blockOffset.x, w, text, tooltip);
 
-			y += InfoRowLayout.kSubHeaderAdvance;
+			y += InfoLayout.kSubAdvance;
 			Widgets.endRow(ref y, ref row);
 		}
 
-		internal static void drawSubHeaderAt(ref float y, float x, float w, string text, string tooltip = null)
+		internal static void subheadAt(ref float y, float x, float w, string text, string tooltip = null)
 		{
-			Rect rect = RectMath.create(x, y, w, InfoRowLayout.kSubHeaderHeight);
+			Rect rect = RectMath.create(x, y, w, InfoLayout.kSubHeight);
 			MenuHost.hoverTooltip(rect, tooltip);
 
 			Widgets.subgroupHeader(rect, text);
 
-			y += InfoRowLayout.kSubHeaderAdvance;
+			y += InfoLayout.kSubAdvance;
 		}
 
-		internal static void drawCountLine(ref float y, float x, float w, int count, string noun, string innerSuffix = "", string trailing = "", TextAnchor anchor = TextAnchor.MiddleLeft)
+		internal static void countLine(ref float y, float x, float w, int count, string noun, string innerSuffix = "", string trailing = "", TextAnchor anchor = TextAnchor.MiddleLeft)
 		{
-			UiText.fittedLabel(RectMath.create(x, y, w, CountLine.kHeight), Widgets.countLineText(count, noun, innerSuffix, trailing), Theme.label, anchor);
+			UiText.fittedLabel(RectMath.create(x, y, w, CountLine.kHeight), Widgets.countText(count, noun, innerSuffix, trailing), Theme.label, anchor);
 
 			y += CountLine.kAdvance;
 		}
 
+		internal static void drawFaded(Rect rect, Texture texture, float alpha)
+		{
+			Color prev = Gui.color;
+			Gui.color = ColorMath.fade(prev, alpha);
+			Gui.drawSnapped(rect, texture);
+			Gui.color = prev;
+		}
+
 		private static int nextOccurrence(string prefix, string label)
 		{
-			(int, string, string) occurrenceKey = (MenuHost.m_currentBlock, prefix, label);
+			(int, string, string) occurrenceKey = (MenuHost.m_block, prefix, label);
 			Widgets.kOccurrences.TryGetValue(occurrenceKey, out int occurrence);
 			occurrence++;
 			Widgets.kOccurrences[occurrenceKey] = occurrence;
@@ -128,24 +135,16 @@ namespace Trellis
 		{
 			int occurrence = Widgets.nextOccurrence(prefix, label);
 
-			(int, string, string, int) cacheKey = (MenuHost.m_currentBlock, prefix, label, occurrence);
+			(int, string, string, int) cacheKey = (MenuHost.m_block, prefix, label, occurrence);
 			if (Widgets.kWidgetIds.TryGetValue(cacheKey, out string id))
 				return id;
 
-			id = occurrence == 1 ? $"{prefix}:{MenuHost.m_currentBlock}:{label}" : $"{prefix}:{MenuHost.m_currentBlock}:{label}#{occurrence}";
+			id = occurrence == 1 ? $"{prefix}:{MenuHost.m_block}:{label}" : $"{prefix}:{MenuHost.m_block}:{label}#{occurrence}";
 			Widgets.kWidgetIds[cacheKey] = id;
 			return id;
 		}
 
 		private static GUIStyle labelStyle(bool hovered) => hovered ? Theme.labelHover : Theme.label;
-
-		internal static void drawFaded(Rect rect, Texture texture, float alpha)
-		{
-			Color prev = Gui.color;
-			Gui.color = ColorMath.fade(prev, alpha);
-			Gui.drawTextureSnapped(rect, texture);
-			Gui.color = prev;
-		}
 
 		private static bool hoverRow(Rect rowRect, string tooltip)
 		{
@@ -169,16 +168,16 @@ namespace Trellis
 			if (string.IsNullOrEmpty(value))
 				return true;
 
-			return value.IndexOf('\n') < 0 && UiText.measuredWidth(Theme.valueLabel, value) <= w * (1f - InfoRowLayout.kLabelRatio) - InfoRowLayout.kValueGap;
+			return value.IndexOf('\n') < 0 && UiText.measuredWidth(Theme.valueLabel, value) <= w * (1f - InfoLayout.kLabelRatio) - InfoLayout.kValueGap;
 		}
 
-		private static float stackedWidth(float w) => FastMath.max(0f, w - InfoRowLayout.kStackedIndent);
-		private static float stackedHeight(float w, string value) => FastMath.max(InfoRowLayout.kRowHeight, UiText.measuredHeight(UiText.wrapStyle(Theme.valueLabel), value, Widgets.stackedWidth(w)));
+		private static float stackedWidth(float w) => FastMath.max(0f, w - InfoLayout.kStackedIndent);
+		private static float stackedHeight(float w, string value) => FastMath.max(InfoLayout.kRowHeight, UiText.measuredHeight(UiText.wrapStyle(Theme.valueLabel), value, Widgets.stackedWidth(w)));
 
-		private static string countLineText(int count, string noun, string innerSuffix, string trailing)
+		private static string countText(int count, string noun, string innerSuffix, string trailing)
 		{
 			(int, string, string, string) key = (count, noun, innerSuffix, trailing);
-			if (Widgets.kCountLines.tryGetValue(key, out string cached))
+			if (Widgets.kCountLines.tryFind(key, out string cached))
 				return cached;
 
 			string plural = count != 1 ? "s" : string.Empty;

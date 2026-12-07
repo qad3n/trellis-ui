@@ -11,7 +11,7 @@
 			if (t >= 1f)
 				return 1f;
 
-			return t * t * (3f - 2f * t);
+			return t * t * (FastMath.kHermite - 2f * t);
 		}
 
 		// 1 at the edge with a long tail and no slope where it ends
@@ -56,7 +56,7 @@
 
 		internal static float pulseSine(float t) => 0.5f + 0.5f * FastMath.sin(t);
 		internal static float pulseCosine(float t) => 0.5f + 0.5f * FastMath.cos(t);
-		internal static float pulseSineHz(float t, float hz) => 0.5f + 0.5f * FastMath.sin(t * hz * (2f * FastMath.kPI));
+		internal static float pulseSine(float t, float hz) => 0.5f + 0.5f * FastMath.sin(t * hz * (2f * FastMath.kPI));
 		internal static float bouncePhase(float t) => FastMath.pingPong(t / FastMath.kPI, 1f);
 		internal static float repeatPhase(float t) => FastMath.repeat(t / (FastMath.kPI * 2f), 1f);
 

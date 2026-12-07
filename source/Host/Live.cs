@@ -17,6 +17,7 @@ namespace Trellis
 		internal static bool ptrKnown => Live.m_ptrOffset > 0;
 		internal static bool idKnown => Live.m_idOffset > 0;
 		internal static bool icallKnown => Live.m_frameIcall != IntPtr.Zero;
+		internal static int frameCount => Live.m_fastFrames ? Live.icallFrames() : Time.frameCount;
 
 		internal static void layout(int ptrOffset, int idOffset, IntPtr frameIcall)
 		{
@@ -32,12 +33,10 @@ namespace Trellis
 			Live.m_fastFrames = frames;
 		}
 
-		internal static int frameCount => Live.m_fastFrames ? Live.icallFrames() : Time.frameCount;
-
 		// wrapper liveness only since a destroyed object keeps its pointer
-		internal static bool isValid(Il2CppObjectBase obj) => obj != null && !obj.WasCollected;
+		internal static bool valid(Il2CppObjectBase obj) => obj != null && !obj.WasCollected;
 
-		internal static bool isUnityAlive(UnityEngine.Object obj)
+		internal static bool alive(UnityEngine.Object obj)
 		{
 			if (obj is null)
 				return false;
@@ -51,7 +50,7 @@ namespace Trellis
 			}
 			catch (Exception ex)
 			{
-				UiLog.debug($"[Live.isUnityAlive] {ex.Message}");
+				UiLog.debug($"[Live.alive] {ex.Message}");
 				return false;
 			}
 		}
@@ -59,11 +58,11 @@ namespace Trellis
 		internal static bool unityEquals(UnityEngine.Object a, UnityEngine.Object b)
 		{
 			if (a is null)
-				return !Live.isUnityAlive(b);
+				return !Live.alive(b);
 			if (b is null)
-				return !Live.isUnityAlive(a);
+				return !Live.alive(a);
 
-			return Il2CppCast.sameObject(a, b);
+			return Il2CppCast.same(a, b);
 		}
 
 		internal static int instanceId(UnityEngine.Object obj)
@@ -91,7 +90,7 @@ namespace Trellis
 
 			obj = null;
 
-			if (!Live.isUnityAlive(target))
+			if (!Live.alive(target))
 				return;
 
 			try

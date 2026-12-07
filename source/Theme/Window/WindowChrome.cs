@@ -14,6 +14,7 @@ namespace Trellis
 		private const float kThickness = 2f;
 
 		internal const int kMenuWindow = 0;
+
 		// the menu window holds the first slot
 		private static readonly List<int> kLastEdges = new List<int> { 0 };
 
@@ -81,7 +82,7 @@ namespace Trellis
 			return RectMath.create(x, y, w, h);
 		}
 
-		internal static void drawEdgesAnimated(Rect rect, int edges, int windowId)
+		internal static void animateEdges(Rect rect, int edges, int windowId)
 		{
 			if (edges != 0)
 				WindowChrome.kLastEdges[windowId] = edges;
@@ -119,19 +120,19 @@ namespace Trellis
 			Gui.color = ColorMath.fade(prevColor, FastMath.clamp01(alpha));
 
 			if (left)
-				Theme.drawEdgeLine(RectMath.create(RectMath.x(rect), RectMath.y(rect), WindowChrome.kThickness, RectMath.h(rect)), true);
+				Theme.drawEdge(RectMath.create(RectMath.x(rect), RectMath.y(rect), WindowChrome.kThickness, RectMath.h(rect)), true);
 
 			if (right)
-				Theme.drawEdgeLine(RectMath.create(RectMath.xMax(rect) - WindowChrome.kThickness, RectMath.y(rect), WindowChrome.kThickness, RectMath.h(rect)), true);
+				Theme.drawEdge(RectMath.create(RectMath.xMax(rect) - WindowChrome.kThickness, RectMath.y(rect), WindowChrome.kThickness, RectMath.h(rect)), true);
 
 			float edgeX = RectMath.x(rect) + (left ? WindowChrome.kThickness : 0f);
 
 			float edgeWidth = RectMath.w(rect) - (left ? WindowChrome.kThickness : 0f) - (right ? WindowChrome.kThickness : 0f);
 			if (top && edgeWidth > 0f)
-				Theme.drawEdgeLine(RectMath.create(edgeX, RectMath.y(rect), edgeWidth, WindowChrome.kThickness), false);
+				Theme.drawEdge(RectMath.create(edgeX, RectMath.y(rect), edgeWidth, WindowChrome.kThickness), false);
 
 			if (bottom && edgeWidth > 0f)
-				Theme.drawEdgeLine(RectMath.create(edgeX, RectMath.yMax(rect) - WindowChrome.kThickness, edgeWidth, WindowChrome.kThickness), false);
+				Theme.drawEdge(RectMath.create(edgeX, RectMath.yMax(rect) - WindowChrome.kThickness, edgeWidth, WindowChrome.kThickness), false);
 
 			Gui.color = prevColor;
 		}

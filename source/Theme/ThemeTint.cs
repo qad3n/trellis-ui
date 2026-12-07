@@ -7,11 +7,6 @@ namespace Trellis
 {
 	internal static class ThemeTint
 	{
-		private const float kByteMax = 255f;
-
-		private static readonly List<Entry> kEntries = new List<Entry>();
-		private static readonly List<Entry> kPersistentEntries = new List<Entry>();
-
 		private sealed class Entry
 		{
 			internal Texture2D m_texture;
@@ -21,6 +16,11 @@ namespace Trellis
 			internal Color m_applied;
 			internal bool m_primed;
 		}
+
+		private const float kByteMax = 255f;
+
+		private static readonly List<Entry> kEntries = new List<Entry>();
+		private static readonly List<Entry> kPersistentEntries = new List<Entry>();
 
 		internal static Texture2D create(int width, int height, float[] alphaWeight, Func<Color> source, FilterMode filter, bool persistent = false)
 		{
@@ -61,6 +61,8 @@ namespace Trellis
 				ThemeTint.kPersistentEntries[i].m_primed = false;
 		}
 
+		internal static Color32 toColor32(in Color color) => ColorMath.rgba32((byte)FastMath.roundInt(FastMath.clamp01(color.r) * ThemeTint.kByteMax), (byte)FastMath.roundInt(FastMath.clamp01(color.g) * ThemeTint.kByteMax), (byte)FastMath.roundInt(FastMath.clamp01(color.b) * ThemeTint.kByteMax), (byte)FastMath.roundInt(FastMath.clamp01(color.a) * ThemeTint.kByteMax));
+
 		private static void retintList(List<Entry> list)
 		{
 			for (int i = 0; i < list.Count; i++)
@@ -93,7 +95,5 @@ namespace Trellis
 			entry.m_applied = color;
 			entry.m_primed = true;
 		}
-
-		internal static Color32 toColor32(in Color color) => ColorMath.rgba32((byte)FastMath.roundToInt(FastMath.clamp01(color.r) * ThemeTint.kByteMax), (byte)FastMath.roundToInt(FastMath.clamp01(color.g) * ThemeTint.kByteMax), (byte)FastMath.roundToInt(FastMath.clamp01(color.b) * ThemeTint.kByteMax), (byte)FastMath.roundToInt(FastMath.clamp01(color.a) * ThemeTint.kByteMax));
 	}
 }

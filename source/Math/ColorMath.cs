@@ -7,17 +7,12 @@ namespace Trellis
 {
 	internal static class ColorMath
 	{
-		private const float kChannelScale = 255f;
-		private const int kChannelMax = 255;
-		private const float kHueSectors = 6f;
-		private const float kGreenSector = 2f;
-		private const float kBlueSector = 4f;
-		// engine Vector4 epsilon squared
-		private const float kEqualitySqr = 9.99999944E-11f;
-
-		internal static readonly Color kWhite = ColorMath.rgba(1f, 1f, 1f, 1f);
-		internal static readonly Color kBlack = ColorMath.rgba(0f, 0f, 0f, 1f);
-		internal static readonly Color kTransparent = ColorMath.rgba(0f, 0f, 0f, 0f);
+		private static class Shift
+		{
+			internal const int kRed = 24;
+			internal const int kGreen = 16;
+			internal const int kBlue = 8;
+		}
 
 		private static class Gradient3
 		{
@@ -51,6 +46,18 @@ namespace Trellis
 			// wcag flare term that keeps the ratio finite on pure black
 			internal const float kFlare = 0.05f;
 		}
+
+		private const float kChannelScale = 255f;
+		private const int kChannelMax = 255;
+		private const float kHueSectors = 6f;
+		private const float kGreenSector = 2f;
+		private const float kBlueSector = 4f;
+		// engine Vector4 epsilon squared
+		private const float kEqualitySqr = 9.99999944E-11f;
+
+		internal static readonly Color kWhite = ColorMath.rgba(1f, 1f, 1f, 1f);
+		internal static readonly Color kBlack = ColorMath.rgba(0f, 0f, 0f, 1f);
+		internal static readonly Color kTransparent = ColorMath.rgba(0f, 0f, 0f, 0f);
 
 		// the Color ctor is an interop invoke
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -111,7 +118,7 @@ namespace Trellis
 
 		internal static Color lerpUnclamped(Color a, Color b, float t) => ColorMath.rgba(FastMath.clamp01(a.r + (b.r - a.r) * t), FastMath.clamp01(a.g + (b.g - a.g) * t), FastMath.clamp01(a.b + (b.b - a.b) * t), FastMath.clamp01(a.a + (b.a - a.a) * t));
 
-		internal static float linearToGamma(float channel)
+		internal static float toGamma(float channel)
 		{
 			if (channel <= Srgb.kLinearCutoff)
 				return channel * Srgb.kLinearSlope;
@@ -121,18 +128,10 @@ namespace Trellis
 			return FastMath.pow(channel, 1f / Srgb.kHdrGamma);
 		}
 
-		internal static Color gammaToLinear(Color color) => ColorMath.rgba(ColorMath.gammaToLinear(color.r), ColorMath.gammaToLinear(color.g), ColorMath.gammaToLinear(color.b), color.a);
-		internal static Color linearToGamma(Color color) => ColorMath.rgba(ColorMath.linearToGamma(color.r), ColorMath.linearToGamma(color.g), ColorMath.linearToGamma(color.b), color.a);
+		internal static Color toLinear(Color color) => ColorMath.rgba(ColorMath.toLinear(color.r), ColorMath.toLinear(color.g), ColorMath.toLinear(color.b), color.a);
+		internal static Color toGamma(Color color) => ColorMath.rgba(ColorMath.toGamma(color.r), ColorMath.toGamma(color.g), ColorMath.toGamma(color.b), color.a);
 		internal static float linearLuminance(float red, float green, float blue) => Luminance.kRedWeight * red + Luminance.kGreenWeight * green + Luminance.kBlueWeight * blue;
-		internal static float relativeLuminance(Color color) => Luminance.kRedWeight * ColorMath.gammaToLinear(color.r) + Luminance.kGreenWeight * ColorMath.gammaToLinear(color.g) + Luminance.kBlueWeight * ColorMath.gammaToLinear(color.b);
-
-		internal static float contrast(Color a, Color b)
-		{
-			float lumaA = ColorMath.relativeLuminance(a);
-
-			float lumaB = ColorMath.relativeLuminance(b);
-			return (FastMath.max(lumaA, lumaB) + Luminance.kFlare) / (FastMath.min(lumaA, lumaB) + Luminance.kFlare);
-		}
+		internal static float relativeLuminance(Color color) => Luminance.kRedWeight * ColorMath.toLinear(color.r) + Luminance.kGreenWeight * ColorMath.toLinear(color.g) + Luminance.kBlueWeight * ColorMath.toLinear(color.b);
 
 		// full alpha when even an opaque top falls short of the ratio
 		internal static float contrastAlpha(Color top, Color bottom, float ratio)
@@ -153,10 +152,10 @@ namespace Trellis
 			return high;
 		}
 
-		internal static Color hsvAtLuminance(float hue, float saturation, float targetLuminance, float alpha)
+		internal static Color atLuminance(float hue, float saturation, float targetLuminance, float alpha)
 		{
 			float usableSaturation = saturation;
-			while (usableSaturation > Luminance.kNoSaturation && ColorMath.relativeLuminance(ColorMath.hsvToColor(hue, usableSaturation, Luminance.kFullValue, alpha)) < targetLuminance)
+			while (usableSaturation > Luminance.kNoSaturation && ColorMath.relativeLuminance(ColorMath.fromHsv(hue, usableSaturation, Luminance.kFullValue, alpha)) < targetLuminance)
 			{
 				usableSaturation *= Luminance.kSaturationDecay;
 				if (!(usableSaturation < Luminance.kMinSaturation))
@@ -171,12 +170,12 @@ namespace Trellis
 			for (int step = 0; step < Luminance.kSolveSteps; step++)
 			{
 				float mid = (low + high) * 0.5f;
-				if (ColorMath.relativeLuminance(ColorMath.hsvToColor(hue, usableSaturation, mid, alpha)) < targetLuminance)
+				if (ColorMath.relativeLuminance(ColorMath.fromHsv(hue, usableSaturation, mid, alpha)) < targetLuminance)
 					low = mid;
 				else
 					high = mid;
 			}
-			return ColorMath.hsvToColor(hue, usableSaturation, high, alpha);
+			return ColorMath.fromHsv(hue, usableSaturation, high, alpha);
 		}
 
 		internal static bool engineEquals(Color a, Color b)
@@ -209,7 +208,7 @@ namespace Trellis
 			return hash.ToHashCode();
 		}
 
-		internal static Color hsvToColor(float hue, float saturation, float value, float alpha)
+		internal static Color fromHsv(float hue, float saturation, float value, float alpha)
 		{
 			if (saturation == 0f)
 				return ColorMath.rgba(value, value, value, alpha);
@@ -218,7 +217,7 @@ namespace Trellis
 
 			float scaledHue = hue * ColorMath.kHueSectors;
 
-			int sector = FastMath.floorToInt(scaledHue);
+			int sector = FastMath.floorInt(scaledHue);
 
 			float fraction = scaledHue - sector;
 
@@ -308,7 +307,7 @@ namespace Trellis
 			return ColorMath.rgba(FastMath.clamp01(r), FastMath.clamp01(g), FastMath.clamp01(b), alpha);
 		}
 
-		internal static void rgbToHsv(Color color, out float hue, out float saturation, out float value)
+		internal static void toHsv(Color color, out float hue, out float saturation, out float value)
 		{
 			float max = FastMath.max(color.r, FastMath.max(color.g, color.b));
 
@@ -339,7 +338,7 @@ namespace Trellis
 			hue += 1f;
 		}
 
-		internal static byte toByte(float value) => (byte)FastMath.clamp(FastMath.roundToInt(value * ColorMath.kChannelScale), 0, ColorMath.kChannelMax);
+		internal static byte toByte(float value) => (byte)FastMath.clamp(FastMath.roundInt(value * ColorMath.kChannelScale), 0, ColorMath.kChannelMax);
 		internal static byte lerpByte(byte a, byte b, float t) => (byte)(a + (b - a) * t);
 
 		internal static (byte r, byte g, byte b) interpolate((byte r, byte g, byte b)[] colors, float t)
@@ -372,6 +371,7 @@ namespace Trellis
 		internal static (byte r, byte g, byte b) toBytes(Color color) => (ColorMath.toByte(color.r), ColorMath.toByte(color.g), ColorMath.toByte(color.b));
 
 		internal static Color glow(Color color, float multiplier = 2f) => ColorMath.rgba(FastMath.min(color.r * multiplier, 1f), FastMath.min(color.g * multiplier, 1f), FastMath.min(color.b * multiplier, 1f), color.a);
+
 		// scales down instead of clipping a channel so a bright tint keeps its hue
 		internal static Color boost(Color color, float multiplier)
 		{
@@ -390,7 +390,7 @@ namespace Trellis
 
 		internal static Color addScaled(Color color, Color added, float scale) => ColorMath.rgba(color.r + added.r * scale, color.g + added.g * scale, color.b + added.b * scale, color.a);
 		internal static Color glass(Color color, float maxAlpha = 0.35f) => ColorMath.rgba(color.r, color.g, color.b, FastMath.min(color.a, maxAlpha));
-		internal static int packRgba(Color color) => ((int)(FastMath.clamp01(color.r) * ColorMath.kChannelScale) << 24) | ((int)(FastMath.clamp01(color.g) * ColorMath.kChannelScale) << 16) | ((int)(FastMath.clamp01(color.b) * ColorMath.kChannelScale) << 8) | (int)(FastMath.clamp01(color.a) * ColorMath.kChannelScale);
+		internal static int packRgba(Color color) => ((int)(FastMath.clamp01(color.r) * ColorMath.kChannelScale) << ColorMath.Shift.kRed) | ((int)(FastMath.clamp01(color.g) * ColorMath.kChannelScale) << ColorMath.Shift.kGreen) | ((int)(FastMath.clamp01(color.b) * ColorMath.kChannelScale) << ColorMath.Shift.kBlue) | (int)(FastMath.clamp01(color.a) * ColorMath.kChannelScale);
 
 		internal static Color lerpGradient3(float t, Color c0, Color c1, Color c2, Color c3)
 		{
@@ -415,7 +415,7 @@ namespace Trellis
 			return unique.ToArray();
 		}
 
-		internal static float gammaToLinear(float channel)
+		internal static float toLinear(float channel)
 		{
 			if (channel <= Srgb.kGammaCutoff)
 				return channel / Srgb.kLinearSlope;
@@ -423,6 +423,14 @@ namespace Trellis
 				return FastMath.pow((channel + Srgb.kOffset) / Srgb.kOffsetScale, Srgb.kGamma);
 
 			return FastMath.pow(channel, Srgb.kHdrGamma);
+		}
+
+		private static float contrast(Color a, Color b)
+		{
+			float lumaA = ColorMath.relativeLuminance(a);
+
+			float lumaB = ColorMath.relativeLuminance(b);
+			return (FastMath.max(lumaA, lumaB) + Luminance.kFlare) / (FastMath.min(lumaA, lumaB) + Luminance.kFlare);
 		}
 	}
 }

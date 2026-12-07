@@ -8,34 +8,6 @@ namespace Trellis
 {
 	internal static class MenuAnimation
 	{
-		private const float kPressAlpha = 0.25f;
-		private const float kMinReveal = 1f;
-
-		private static readonly Dictionary<int, LightEntry> kHoverState = new Dictionary<int, LightEntry>();
-		private static readonly Dictionary<int, LightEntry> kToggleState = new Dictionary<int, LightEntry>();
-		private static readonly Dictionary<int, LightEntry> kEdgeState = new Dictionary<int, LightEntry>();
-		private static readonly Dictionary<int, LightEntry> kPresenceState = new Dictionary<int, LightEntry>();
-		private static readonly Dictionary<int, LightEntry> kPressState = new Dictionary<int, LightEntry>();
-		private static readonly Dictionary<int, OpenCloseEntry> kOpenClose = new Dictionary<int, OpenCloseEntry>();
-		private static readonly Dictionary<int, BlockMoveEntry> kBlockMoves = new Dictionary<int, BlockMoveEntry>();
-		private static readonly Dictionary<int, BlockEntryState> kBlockEntries = new Dictionary<int, BlockEntryState>();
-		private static readonly Dictionary<int, MarkerEntry> kMarkers = new Dictionary<int, MarkerEntry>();
-		private static readonly Dictionary<int, ValueEntry> kDisplayedValues = new Dictionary<int, ValueEntry>();
-		private static readonly Dictionary<int, SwitchEntry> kSwitches = new Dictionary<int, SwitchEntry>();
-		private static readonly List<int> kGcScratch = new List<int>();
-		private static readonly Dictionary<long, int> kButtonCounts = new Dictionary<long, int>();
-		private static readonly float[] kChildLive = new float[SectionMeasure.kMaxDepth];
-		private static readonly float[] kChildSettled = new float[SectionMeasure.kMaxDepth];
-		private static readonly Dictionary<int, float> kFullHeights = new Dictionary<int, float>();
-		private static readonly Dictionary<(int block, string key), string> kSectionIds = new Dictionary<(int block, string key), string>();
-
-		private static int m_sectionDepth;
-		private static int m_activeSwitch;
-		private static int m_gcCounter;
-		private static int m_buttonPass = -1;
-		private static Vector2 m_contentOrigin;
-		private static float m_contentWidth = 1f;
-
 		internal struct OutgoingScope : IDisposable
 		{
 			internal bool m_render;
@@ -54,13 +26,13 @@ namespace Trellis
 			}
 		}
 
-		internal readonly struct BlockEntryScope : IDisposable
+		internal readonly struct EntryScope : IDisposable
 		{
 			private readonly Color m_savedColor;
 			private readonly Matrix4x4 m_savedMatrix;
 			private readonly bool m_restore;
 
-			internal BlockEntryScope(Color color, Matrix4x4 matrix, bool restoreState)
+			internal EntryScope(Color color, Matrix4x4 matrix, bool restoreState)
 			{
 				m_savedColor = color;
 				m_savedMatrix = matrix;
@@ -138,7 +110,7 @@ namespace Trellis
 			internal const int kMaxDepth = 8;
 		}
 
-		private enum OpenCloseKind : byte
+		private enum OpenKind : byte
 		{
 			Popup,
 			Window,
@@ -158,7 +130,7 @@ namespace Trellis
 			internal float m_lastTouched;
 		}
 
-		private struct OpenCloseEntry
+		private struct OpenEntry
 		{
 			internal MotionValue m_light;
 			internal MotionValue m_payout;
@@ -166,10 +138,10 @@ namespace Trellis
 			internal float m_lastTouched;
 			// the drawn sheet size sets how long its light takes
 			internal float m_extent;
-			internal OpenCloseKind m_kind;
+			internal OpenKind m_kind;
 		}
 
-		private struct BlockMoveEntry
+		private struct MoveEntry
 		{
 			internal Vector2 m_target;
 			internal MotionValue m_offsetX;
@@ -179,7 +151,7 @@ namespace Trellis
 			internal bool m_markHop;
 		}
 
-		private struct BlockEntryState
+		private struct EntryState
 		{
 			internal MotionValue m_light;
 			internal MotionValue m_offsetX;
@@ -194,7 +166,7 @@ namespace Trellis
 			internal MotionValue m_incoming;
 			internal MotionValue m_outgoing;
 			internal Vector2 m_trigger;
-			internal int m_prevValue;
+			internal int m_prev;
 			internal int m_generation;
 			internal int m_startStep;
 		}
@@ -212,12 +184,40 @@ namespace Trellis
 		private static class AnimKeys
 		{
 			internal const int kMix = 397;
-			internal const int kCheckboxSalt = 0x7E57;
-			internal const int kCheckboxHoverSalt = 0x5EEA;
-			internal const int kDisclosureSalt = 0x0D15;
-			internal const int kDisclosureHoverSalt = 0x0DAE;
-			internal const int kFadeSalt = 0xFAD1;
+			internal const int kCheckbox = 0x7E57;
+			internal const int kCheckboxHover = 0x5EEA;
+			internal const int kDisclosure = 0x0D15;
+			internal const int kDisclosureHover = 0x0DAE;
+			internal const int kFade = 0xFAD1;
 		}
+
+		private const float kPressAlpha = 0.25f;
+		private const float kMinReveal = 1f;
+
+		private static readonly Dictionary<int, LightEntry> kHoverState = new Dictionary<int, LightEntry>();
+		private static readonly Dictionary<int, LightEntry> kToggleState = new Dictionary<int, LightEntry>();
+		private static readonly Dictionary<int, LightEntry> kEdgeState = new Dictionary<int, LightEntry>();
+		private static readonly Dictionary<int, LightEntry> kPresenceState = new Dictionary<int, LightEntry>();
+		private static readonly Dictionary<int, LightEntry> kPressState = new Dictionary<int, LightEntry>();
+		private static readonly Dictionary<int, OpenEntry> kOpenClose = new Dictionary<int, OpenEntry>();
+		private static readonly Dictionary<int, MoveEntry> kBlockMoves = new Dictionary<int, MoveEntry>();
+		private static readonly Dictionary<int, EntryState> kBlockEntries = new Dictionary<int, EntryState>();
+		private static readonly Dictionary<int, MarkerEntry> kMarkers = new Dictionary<int, MarkerEntry>();
+		private static readonly Dictionary<int, ValueEntry> kDisplayedValues = new Dictionary<int, ValueEntry>();
+		private static readonly Dictionary<int, SwitchEntry> kSwitches = new Dictionary<int, SwitchEntry>();
+		private static readonly List<int> kGcScratch = new List<int>();
+		private static readonly Dictionary<long, int> kButtonCounts = new Dictionary<long, int>();
+		private static readonly float[] kChildLive = new float[SectionMeasure.kMaxDepth];
+		private static readonly float[] kChildSettled = new float[SectionMeasure.kMaxDepth];
+		private static readonly Dictionary<int, float> kFullHeights = new Dictionary<int, float>();
+		private static readonly Dictionary<(int block, string key), string> kSectionIds = new Dictionary<(int block, string key), string>();
+
+		private static int m_sectionDepth;
+		private static int m_activeSwitch;
+		private static int m_gcCounter;
+		private static int m_buttonPass = -1;
+		private static Vector2 m_contentOrigin;
+		private static float m_contentWidth = 1f;
 
 		internal static bool enabled => AnimationConfig.Enabled;
 		private static float restPx => MotionTokens.kSolver.m_restPx;
@@ -303,7 +303,7 @@ namespace Trellis
 
 			MenuAnimation.m_sectionDepth = 0;
 
-			MenuRowFlow.reset();
+			RowFlow.reset();
 		}
 
 		internal static bool drawButton(Rect rect, string text, GUIStyle style, Vector2 mouse)
@@ -342,37 +342,37 @@ namespace Trellis
 			}
 
 			if (pressT > 0f)
-				Theme.drawRoundedTint(rect, ColorMath.rgba(0f, 0f, 0f, MenuAnimation.kPressAlpha * pressT * Gui.color.a));
+				Theme.drawTint(rect, ColorMath.rgba(0f, 0f, 0f, MenuAnimation.kPressAlpha * pressT * Gui.color.a));
 			return clicked;
 		}
 
-		internal static float disclosureProgress(string animId, bool expanded) => MenuAnimation.sampleToggle(MenuAnimation.animKey(animId, AnimKeys.kDisclosureSalt), expanded, MenuAnimation.enabled);
-		internal static float disclosureHover(string animId, bool hovered) => MenuAnimation.hoverProgress(MenuAnimation.animKey(animId, AnimKeys.kDisclosureHoverSalt), hovered);
-		internal static void snapCheckbox(string toggleKey, bool value) => MenuAnimation.snapToggle(MenuAnimation.animKey(toggleKey, AnimKeys.kCheckboxSalt), value);
-		internal static void snapDisclosure(string animId, bool expanded) => MenuAnimation.snapToggle(MenuAnimation.animKey(animId, AnimKeys.kDisclosureSalt), expanded);
+		internal static float disclosureProgress(string animId, bool expanded) => MenuAnimation.sampleToggle(MenuAnimation.animKey(animId, AnimKeys.kDisclosure), expanded, MenuAnimation.enabled);
+		internal static float disclosureHover(string animId, bool hovered) => MenuAnimation.hoverProgress(MenuAnimation.animKey(animId, AnimKeys.kDisclosureHover), hovered);
+		internal static void snapCheckbox(string toggleKey, bool value) => MenuAnimation.snapToggle(MenuAnimation.animKey(toggleKey, AnimKeys.kCheckbox), value);
+		internal static void snapDisclosure(string animId, bool expanded) => MenuAnimation.snapToggle(MenuAnimation.animKey(animId, AnimKeys.kDisclosure), expanded);
 
 		internal static void drawCheckbox(Rect rect, bool value, bool hovered, string toggleKey)
 		{
-			float onT = MenuAnimation.sampleToggle(MenuAnimation.animKey(toggleKey, AnimKeys.kCheckboxSalt), value, MenuAnimation.enabled);
+			float onT = MenuAnimation.sampleToggle(MenuAnimation.animKey(toggleKey, AnimKeys.kCheckbox), value, MenuAnimation.enabled);
 
-			float hoverT = MenuAnimation.sampleLight(MenuAnimation.kHoverState, MenuAnimation.animKey(toggleKey, AnimKeys.kCheckboxHoverSalt), hovered, AnimationConfig.hoverEnabled);
+			float hoverT = MenuAnimation.sampleLight(MenuAnimation.kHoverState, MenuAnimation.animKey(toggleKey, AnimKeys.kCheckboxHover), hovered, AnimationConfig.hoverEnabled);
 			Theme.drawCheckbox(rect, onT, hoverT);
 		}
 
-		internal static void noteOpened(string id) => MenuAnimation.openEntry(id.GetHashCode(), OpenCloseKind.Popup);
-		internal static void noteWindowOpened(string id) => MenuAnimation.openEntry(id.GetHashCode(), OpenCloseKind.Window);
-		internal static void noteRevealed(string id) => MenuAnimation.openEntry(id.GetHashCode(), OpenCloseKind.Section);
+		internal static void noteOpened(string id) => MenuAnimation.openEntry(id.GetHashCode(), OpenKind.Popup);
+		internal static void noteWindow(string id) => MenuAnimation.openEntry(id.GetHashCode(), OpenKind.Window);
+		internal static void noteRevealed(string id) => MenuAnimation.openEntry(id.GetHashCode(), OpenKind.Section);
 
 		internal static void close(string id)
 		{
-			ref OpenCloseEntry entry = ref MenuAnimation.openClose(id);
+			ref OpenEntry entry = ref MenuAnimation.openClose(id);
 			if (Unsafe.IsNullRef(ref entry))
 				return;
 
 			entry.m_targetOpen = false;
 
 			entry.m_light.vent(0f, MenuAnimation.sheetLight(ref entry));
-			if (entry.m_kind == OpenCloseKind.Section)
+			if (entry.m_kind == OpenKind.Section)
 				entry.m_payout.vent(0f, MenuAnimation.sectionPayout(id.GetHashCode()));
 		}
 
@@ -402,7 +402,7 @@ namespace Trellis
 
 		internal static void snapClose(string id)
 		{
-			ref OpenCloseEntry entry = ref MenuAnimation.openClose(id);
+			ref OpenEntry entry = ref MenuAnimation.openClose(id);
 			if (Unsafe.IsNullRef(ref entry))
 				return;
 
@@ -413,15 +413,15 @@ namespace Trellis
 
 		internal static bool shouldRender(string id)
 		{
-			if (!MenuAnimation.tryOpenClose(id, out OpenCloseEntry entry))
+			if (!MenuAnimation.tryFind(id, out OpenEntry entry))
 				return false;
 
 			return entry.m_targetOpen || !MenuAnimation.dark(ref entry);
 		}
 
-		internal static bool isClosingOrClosed(string id)
+		internal static bool closing(string id)
 		{
-			if (!MenuAnimation.tryOpenClose(id, out OpenCloseEntry entry))
+			if (!MenuAnimation.tryFind(id, out OpenEntry entry))
 				return true;
 
 			return !entry.m_targetOpen;
@@ -434,7 +434,7 @@ namespace Trellis
 
 			int key = id.GetHashCode();
 
-			ref OpenCloseEntry entry = ref CollectionsMarshal.GetValueRefOrNullRef(MenuAnimation.kOpenClose, key);
+			ref OpenEntry entry = ref CollectionsMarshal.GetValueRefOrNullRef(MenuAnimation.kOpenClose, key);
 			if (Unsafe.IsNullRef(ref entry))
 				return false;
 			if (entry.m_targetOpen || !MenuAnimation.dark(ref entry))
@@ -455,7 +455,7 @@ namespace Trellis
 			return open || MenuAnimation.shouldRender(id);
 		}
 
-		internal static bool sheetLive(string id, bool open) => open && !MenuAnimation.isClosingOrClosed(id);
+		internal static bool sheetLive(string id, bool open) => open && !MenuAnimation.closing(id);
 
 		internal static void driveSheet(string id, bool open)
 		{
@@ -467,7 +467,7 @@ namespace Trellis
 
 		internal static float alphaOf(string id)
 		{
-			ref OpenCloseEntry entry = ref MenuAnimation.openClose(id);
+			ref OpenEntry entry = ref MenuAnimation.openClose(id);
 			if (Unsafe.IsNullRef(ref entry))
 				return 0f;
 
@@ -478,7 +478,7 @@ namespace Trellis
 		{
 			Color prev = Gui.color;
 
-			ref OpenCloseEntry entry = ref MenuAnimation.openClose(id);
+			ref OpenEntry entry = ref MenuAnimation.openClose(id);
 			if (Unsafe.IsNullRef(ref entry))
 				return new SheetScope(prev, false);
 
@@ -492,14 +492,14 @@ namespace Trellis
 		{
 			Color prev = Gui.color;
 
-			ref OpenCloseEntry entry = ref MenuAnimation.openClose(id);
+			ref OpenEntry entry = ref MenuAnimation.openClose(id);
 			if (Unsafe.IsNullRef(ref entry))
 				return new SheetScope(prev, false);
 
 			MenuAnimation.sizeSheet(ref entry, MotionMath.extent(RectMath.w(popupRect), RectMath.h(popupRect)));
 
 			float height = RectMath.h(popupRect);
-			entry.m_payout.retune(MotionProfile.payout(MotionMath.extent(RectMath.w(popupRect), MenuHost.kDropdownItemH), height, AnimationConfig.popupsEnabled));
+			entry.m_payout.retune(MotionProfile.payout(MotionMath.extent(RectMath.w(popupRect), MenuHost.kItemH), height, AnimationConfig.popupsEnabled));
 
 			float paid = FastMath.clamp01(entry.m_payout.sample());
 
@@ -518,9 +518,9 @@ namespace Trellis
 			return new SheetScope(prev, true);
 		}
 
-		internal static void noteSwitch(string key, int fromValue, int toValue)
+		internal static void noteSwitch(string key, int from, int to)
 		{
-			if (key == null || fromValue == toValue)
+			if (key == null || from == to)
 				return;
 
 			MenuAnimation.kBlockMoves.Clear();
@@ -535,7 +535,7 @@ namespace Trellis
 				entry.m_outgoing = MotionValue.at(0f);
 			}
 
-			bool rehook = exists && toValue == entry.m_prevValue && !MenuAnimation.dark(ref entry.m_outgoing);
+			bool rehook = exists && to == entry.m_prev && !MenuAnimation.dark(ref entry.m_outgoing);
 
 			MotionValue departing = entry.m_incoming;
 
@@ -546,13 +546,13 @@ namespace Trellis
 			entry.m_incoming.reel(1f, profile);
 			entry.m_outgoing.vent(0f, profile);
 
-			entry.m_prevValue = fromValue;
+			entry.m_prev = from;
 			entry.m_generation++;
 			entry.m_startStep = MotionClock.step;
 			entry.m_trigger = MenuHost.mousePosition;
 		}
 
-		internal static int outgoingValue(string key)
+		internal static int outgoing(string key)
 		{
 			if (!AnimationConfig.tabsEnabled || key == null)
 				return -1;
@@ -561,7 +561,7 @@ namespace Trellis
 			if (Unsafe.IsNullRef(ref entry))
 				return -1;
 
-			return entry.m_outgoing.sampleLight() > 0f ? entry.m_prevValue : -1;
+			return entry.m_outgoing.sampleLight() > 0f ? entry.m_prev : -1;
 		}
 
 		internal static TabScope beginSwitch(string key)
@@ -618,17 +618,17 @@ namespace Trellis
 			};
 		}
 
-		internal static float drawSubTabs(string animKey, int currentSub, float w, float viewH, Func<int, float, float, float> drawSub)
+		internal static float drawSubs(string animKey, int sub, float w, float viewH, Func<int, float, float, float> drawSub)
 		{
-			int outgoing = MenuAnimation.outgoingValue(animKey);
-			if (outgoing >= 0 && outgoing != currentSub)
+			int outgoing = MenuAnimation.outgoing(animKey);
+			if (outgoing >= 0 && outgoing != sub)
 			{
 				using (MenuAnimation.beginOutgoing(animKey))
 					drawSub(outgoing, w, viewH);
 			}
 
 			using (MenuAnimation.beginSwitch(animKey))
-				return drawSub(currentSub, w, viewH);
+				return drawSub(sub, w, viewH);
 		}
 
 		internal static void setContent(Vector2 origin, float width)
@@ -637,16 +637,17 @@ namespace Trellis
 			MenuAnimation.m_contentWidth = FastMath.max(width, 1f);
 		}
 
-		internal static BlockEntryScope beginEntry(int blockKey, Rect blockRect)
+		internal static EntryScope beginEntry(int blockKey, Rect blockRect)
 		{
-			if (!AnimationConfig.staggerEnabled || MenuAnimation.m_activeSwitch == 0 || !Gui.repainting)
+			bool idle = !AnimationConfig.staggerEnabled || MenuAnimation.m_activeSwitch == 0 || !Gui.repainting;
+			if (idle)
 				return default;
 
 			ref SwitchEntry wave = ref CollectionsMarshal.GetValueRefOrNullRef(MenuAnimation.kSwitches, MenuAnimation.m_activeSwitch);
 			if (Unsafe.IsNullRef(ref wave))
 				return default;
 
-			ref BlockEntryState state = ref CollectionsMarshal.GetValueRefOrAddDefault(MenuAnimation.kBlockEntries, blockKey, out bool exists);
+			ref EntryState state = ref CollectionsMarshal.GetValueRefOrAddDefault(MenuAnimation.kBlockEntries, blockKey, out bool exists);
 			if (!exists)
 			{
 				state.m_light = MotionValue.at(1f);
@@ -668,7 +669,8 @@ namespace Trellis
 			float offsetX = state.m_offsetX.sample();
 
 			float offsetY = state.m_offsetY.sample();
-			if (alpha >= 1f && FastMath.abs(offsetX) < MenuAnimation.restPx && FastMath.abs(offsetY) < MenuAnimation.restPx)
+			bool settled = alpha >= 1f && FastMath.abs(offsetX) < MenuAnimation.restPx && FastMath.abs(offsetY) < MenuAnimation.restPx;
+			if (settled)
 				return default;
 
 			Color prev = Gui.color;
@@ -677,7 +679,7 @@ namespace Trellis
 
 			Gui.color = ColorMath.fade(prev, alpha);
 			Gui.matrix = MatrixMath.multiply(prevMatrix, MatrixMath.translation(VectorMath.v3(offsetX, offsetY, 0f)));
-			return new BlockEntryScope(prev, prevMatrix, true);
+			return new EntryScope(prev, prevMatrix, true);
 		}
 
 		internal static SectionScope beginSection(ref float y, string key, bool visible)
@@ -687,14 +689,14 @@ namespace Trellis
 			int hash = animId.GetHashCode();
 			if (visible)
 			{
-				ref OpenCloseEntry opened = ref MenuAnimation.openEntry(hash, OpenCloseKind.Section);
+				ref OpenEntry opened = ref MenuAnimation.openEntry(hash, OpenKind.Section);
 				if (!(opened.m_payout.atRest && opened.m_payout.goal >= 1f))
 					opened.m_payout.reel(1f, MenuAnimation.sectionPayout(hash));
 			}
 			else
 				MenuAnimation.close(animId);
 
-			ref OpenCloseEntry entry = ref CollectionsMarshal.GetValueRefOrNullRef(MenuAnimation.kOpenClose, hash);
+			ref OpenEntry entry = ref CollectionsMarshal.GetValueRefOrNullRef(MenuAnimation.kOpenClose, hash);
 
 			bool present = !Unsafe.IsNullRef(ref entry);
 
@@ -732,7 +734,7 @@ namespace Trellis
 				m_clipped = MenuAnimation.beginClip(hash, layoutProgress, y)
 			};
 
-			MenuRowFlow.pushContainer(hash);
+			RowFlow.pushContainer(hash);
 			return scope;
 		}
 
@@ -748,7 +750,7 @@ namespace Trellis
 			if (!scope.m_render)
 				return;
 
-			MenuRowFlow.popContainer();
+			RowFlow.popContainer();
 
 			if (scope.m_clipped)
 				ContentClip.pop();
@@ -795,7 +797,7 @@ namespace Trellis
 
 			foreach (int block in blocks)
 			{
-				ref BlockMoveEntry entry = ref CollectionsMarshal.GetValueRefOrNullRef(MenuAnimation.kBlockMoves, block);
+				ref MoveEntry entry = ref CollectionsMarshal.GetValueRefOrNullRef(MenuAnimation.kBlockMoves, block);
 				if (Unsafe.IsNullRef(ref entry))
 					continue;
 
@@ -808,10 +810,10 @@ namespace Trellis
 		{
 			Vector2 targetPosition = VectorMath.v2(target.x, target.y);
 
-			ref BlockMoveEntry entry = ref CollectionsMarshal.GetValueRefOrAddDefault(MenuAnimation.kBlockMoves, blockKey, out bool exists);
+			ref MoveEntry entry = ref CollectionsMarshal.GetValueRefOrAddDefault(MenuAnimation.kBlockMoves, blockKey, out bool exists);
 			if (!exists || !AnimationConfig.shuffleEnabled)
 			{
-				entry = new BlockMoveEntry
+				entry = new MoveEntry
 				{
 					m_target = targetPosition,
 					m_offsetX = MotionValue.at(0f),
@@ -831,7 +833,7 @@ namespace Trellis
 
 		internal static float hopGlow(int blockKey)
 		{
-			ref BlockMoveEntry entry = ref CollectionsMarshal.GetValueRefOrNullRef(MenuAnimation.kBlockMoves, blockKey);
+			ref MoveEntry entry = ref CollectionsMarshal.GetValueRefOrNullRef(MenuAnimation.kBlockMoves, blockKey);
 			if (Unsafe.IsNullRef(ref entry) || entry.m_hopSpan <= 0f)
 				return 0f;
 
@@ -849,13 +851,18 @@ namespace Trellis
 		{
 			ref MarkerEntry entry = ref CollectionsMarshal.GetValueRefOrAddDefault(MenuAnimation.kMarkers, key, out bool exists);
 			entry.m_lastTouched = Gui.unscaledTime;
-			if (!exists || snap || !MenuAnimation.enabled)
+			bool jump = !exists || snap || !MenuAnimation.enabled;
+			if (jump)
 			{
 				entry.m_target = target;
 				entry.m_origin = target;
 				entry.m_payout = MotionValue.at(1f);
 				entry.m_leavingLight = MotionValue.at(0f);
-				return new MarkerFrame { m_live = target, m_liveAlpha = 1f };
+				return new MarkerFrame
+				{
+					m_live = target,
+					m_liveAlpha = 1f
+				};
 			}
 
 			if (!MenuAnimation.sameRect(entry.m_target, target))
@@ -880,11 +887,12 @@ namespace Trellis
 			};
 		}
 
-		internal static float displayedValue(int key, float target, bool instant, float trackPx)
+		internal static float displayed(int key, float target, bool instant, float trackPx)
 		{
 			ref ValueEntry entry = ref CollectionsMarshal.GetValueRefOrAddDefault(MenuAnimation.kDisplayedValues, key, out bool exists);
 			entry.m_lastTouched = Gui.unscaledTime;
-			if (!exists || instant || !MenuAnimation.enabled)
+			bool jump = !exists || instant || !MenuAnimation.enabled;
+			if (jump)
 			{
 				entry.m_value = MotionValue.at(target);
 				return target;
@@ -896,11 +904,11 @@ namespace Trellis
 
 		internal static float fadeAlpha(int key)
 		{
-			int salted = unchecked(key * AnimKeys.kMix) ^ AnimKeys.kFadeSalt;
-			return MenuAnimation.openEntry(salted, OpenCloseKind.FadeIn).m_light.sampleLight();
+			int salted = unchecked(key * AnimKeys.kMix) ^ AnimKeys.kFade;
+			return MenuAnimation.openEntry(salted, OpenKind.FadeIn).m_light.sampleLight();
 		}
 
-		private static void launchBlock(ref BlockEntryState state, in SwitchEntry wave, Rect blockRect)
+		private static void launchBlock(ref EntryState state, in SwitchEntry wave, Rect blockRect)
 		{
 			Vector2 center = VectorMath.v2(MenuAnimation.m_contentOrigin.x + RectMath.centerX(blockRect), MenuAnimation.m_contentOrigin.y + RectMath.centerY(blockRect));
 
@@ -916,7 +924,8 @@ namespace Trellis
 
 			float delay = FastMath.max(0f, distance / MenuAnimation.m_contentWidth * MotionMath.halfRise(body.m_omega, body.m_damping) - elapsed);
 
-			if (state.m_light.atRest && state.m_offsetX.atRest && state.m_offsetY.atRest)
+			bool rested = state.m_light.atRest && state.m_offsetX.atRest && state.m_offsetY.atRest;
+			if (rested)
 			{
 				float slack = MotionTokens.kCable.m_stretch * AnimationConfig.MotionAmount;
 				state.m_light = MotionValue.at(0f);
@@ -987,12 +996,12 @@ namespace Trellis
 			return ref entry;
 		}
 
-		private static ref OpenCloseEntry openEntry(int key, OpenCloseKind kind)
+		private static ref OpenEntry openEntry(int key, OpenKind kind)
 		{
-			ref OpenCloseEntry entry = ref CollectionsMarshal.GetValueRefOrNullRef(MenuAnimation.kOpenClose, key);
+			ref OpenEntry entry = ref CollectionsMarshal.GetValueRefOrNullRef(MenuAnimation.kOpenClose, key);
 			if (Unsafe.IsNullRef(ref entry))
 			{
-				MenuAnimation.kOpenClose[key] = new OpenCloseEntry
+				MenuAnimation.kOpenClose[key] = new OpenEntry
 				{
 					m_light = MotionValue.at(0f),
 					m_payout = MotionValue.at(0f)
@@ -1006,20 +1015,20 @@ namespace Trellis
 
 			bool animate = MenuAnimation.kindEnabled(kind);
 			entry.m_light.reel(1f, MenuAnimation.sheetLight(ref entry));
-			if (kind == OpenCloseKind.Popup)
+			if (kind == OpenKind.Popup)
 				entry.m_payout.reel(1f, MotionProfile.payout(MotionTokens.kAnchorLoad.m_extentPx, 1f, animate));
 			return ref entry;
 		}
 
 		// popups and windows light over their own size while sections and fade ins carry the anchor light
-		private static MotionProfile sheetLight(ref OpenCloseEntry entry)
+		private static MotionProfile sheetLight(ref OpenEntry entry)
 		{
 			bool animate = MenuAnimation.kindEnabled(entry.m_kind);
-			return entry.m_kind == OpenCloseKind.Popup || entry.m_kind == OpenCloseKind.Window ? MotionProfile.frameLight(entry.m_extent, animate) : MotionProfile.light(animate);
+			return entry.m_kind == OpenKind.Popup || entry.m_kind == OpenKind.Window ? MotionProfile.frameLight(entry.m_extent, animate) : MotionProfile.light(animate);
 		}
 
 		// the size is only known once the sheet lays out so the light is retuned in flight without losing where it is
-		private static void sizeSheet(ref OpenCloseEntry entry, float extentPx)
+		private static void sizeSheet(ref OpenEntry entry, float extentPx)
 		{
 			if (entry.m_extent == extentPx)
 				return;
@@ -1034,27 +1043,27 @@ namespace Trellis
 			return MotionProfile.payout(MotionMath.extent(MenuHost.m_contentW, fullHeight), fullHeight, AnimationConfig.sectionsEnabled);
 		}
 
-		private static bool dark(ref OpenCloseEntry entry)
+		private static bool dark(ref OpenEntry entry)
 		{
 			if (!MenuAnimation.dark(ref entry.m_light))
 				return false;
 
-			return entry.m_kind != OpenCloseKind.Section || MenuAnimation.dark(ref entry.m_payout);
+			return entry.m_kind != OpenKind.Section || MenuAnimation.dark(ref entry.m_payout);
 		}
 
 		private static bool dark(ref MotionValue value) => value.sample() <= 0f && value.goal <= 0f;
 
-		private static bool kindEnabled(OpenCloseKind kind)
+		private static bool kindEnabled(OpenKind kind)
 		{
 			switch (kind)
 			{
-				case OpenCloseKind.Section:
+				case OpenKind.Section:
 					return AnimationConfig.sectionsEnabled;
 
-				case OpenCloseKind.Window:
+				case OpenKind.Window:
 					return AnimationConfig.windowEnabled;
 
-				case OpenCloseKind.FadeIn:
+				case OpenKind.FadeIn:
 					return MenuAnimation.enabled;
 
 				default:
@@ -1087,9 +1096,9 @@ namespace Trellis
 				return;
 
 			MenuAnimation.kGcScratch.Clear();
-			foreach (KeyValuePair<int, OpenCloseEntry> pair in MenuAnimation.kOpenClose)
+			foreach (KeyValuePair<int, OpenEntry> pair in MenuAnimation.kOpenClose)
 			{
-				if (!(pair.Value.m_kind == OpenCloseKind.FadeIn && now - pair.Value.m_lastTouched > Gc.kLifetimeSeconds))
+				if (!(pair.Value.m_kind == OpenKind.FadeIn && now - pair.Value.m_lastTouched > Gc.kLifetimeSeconds))
 					continue;
 
 				MenuAnimation.kGcScratch.Add(pair.Key);
@@ -1104,7 +1113,7 @@ namespace Trellis
 				return;
 
 			MenuAnimation.kGcScratch.Clear();
-			foreach (KeyValuePair<int, BlockEntryState> pair in MenuAnimation.kBlockEntries)
+			foreach (KeyValuePair<int, EntryState> pair in MenuAnimation.kBlockEntries)
 			{
 				if (!(now - pair.Value.m_lastTouched > Gc.kLifetimeSeconds && pair.Value.m_light.atRest))
 					continue;
@@ -1167,12 +1176,12 @@ namespace Trellis
 
 			int textHash = text?.GetHashCode() ?? 0;
 
-			long slot = ((long)MenuHost.m_currentBlock << 32) | (uint)textHash;
+			long slot = ((long)MenuHost.m_block << FastMath.kIntBits) | (uint)textHash;
 			MenuAnimation.kButtonCounts.TryGetValue(slot, out int occurrence);
 			MenuAnimation.kButtonCounts[slot] = occurrence + 1;
 			unchecked
 			{
-				int hash = MenuHost.m_currentBlock;
+				int hash = MenuHost.m_block;
 
 				hash = (hash * AnimKeys.kMix) ^ textHash;
 				hash = (hash * AnimKeys.kMix) ^ occurrence;
@@ -1184,7 +1193,7 @@ namespace Trellis
 		{
 			unchecked
 			{
-				int hash = MenuHost.m_currentBlock;
+				int hash = MenuHost.m_block;
 
 				hash = (hash * AnimKeys.kMix) ^ (RectMath.x(rect) - MenuHost.m_blockOffset.x).GetHashCode();
 				hash = (hash * AnimKeys.kMix) ^ (RectMath.y(rect) - MenuHost.m_blockOffset.y).GetHashCode();
@@ -1203,15 +1212,15 @@ namespace Trellis
 			entry.m_value.snap(value ? 1f : 0f);
 		}
 
-		private static ref OpenCloseEntry openClose(string id)
+		private static ref OpenEntry openClose(string id)
 		{
 			if (id == null)
-				return ref Unsafe.NullRef<OpenCloseEntry>();
+				return ref Unsafe.NullRef<OpenEntry>();
 
 			return ref CollectionsMarshal.GetValueRefOrNullRef(MenuAnimation.kOpenClose, id.GetHashCode());
 		}
 
-		private static bool tryOpenClose(string id, out OpenCloseEntry entry)
+		private static bool tryFind(string id, out OpenEntry entry)
 		{
 			if (id == null)
 			{
@@ -1223,7 +1232,7 @@ namespace Trellis
 
 		private static string sectionId(string key)
 		{
-			int block = MenuHost.m_currentBlock;
+			int block = MenuHost.m_block;
 
 			(int, string) cacheKey = (block, key);
 			if (!MenuAnimation.kSectionIds.TryGetValue(cacheKey, out string animId))
@@ -1244,7 +1253,7 @@ namespace Trellis
 			return true;
 		}
 
-		private static void captureShuffle(ref BlockMoveEntry entry, Vector2 targetPosition, float extentPx)
+		private static void captureShuffle(ref MoveEntry entry, Vector2 targetPosition, float extentPx)
 		{
 			entry.m_armed = false;
 

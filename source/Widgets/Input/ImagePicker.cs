@@ -1,17 +1,11 @@
 ﻿using System;
 using UnityEngine;
-using static Trellis.MenuHost;
 using static Trellis.Widgets;
 
 namespace Trellis
 {
 	internal sealed class ImagePicker
 	{
-		private string[] m_images = Array.Empty<string>();
-		private string m_indexedName;
-		private int m_index = -1;
-		private bool m_scanned;
-
 		private static class Layout
 		{
 			internal const float kStatusGap = 4f;
@@ -24,15 +18,20 @@ namespace Trellis
 			internal const string kEmpty = "<i>No images found.</i>";
 		}
 
+		private string[] m_images = Array.Empty<string>();
+		private string m_indexedName;
+		private int m_index = -1;
+		private bool m_scanned;
+
 		internal void draw(ref float y, float w, string label, string selected, string status, Action<string> onSelected, Action onRefreshed)
 		{
 			updateIndex(selected);
 
-			MenuRowFlow.RowScope row = Widgets.beginRow(ref y, RowPrefix.kDropdown, label);
+			RowFlow.Scope row = Widgets.beginRow(ref y, RowPrefix.kDropdown, label);
 
 			float startY = y;
 
-			float refreshReserve = Widgets.kRowEndReserve;
+			float refreshReserve = Widgets.kEndReserve;
 			if (m_images.Length > 0)
 			{
 				int next = Widgets.drawDropdown(ref y, w, label, m_images, m_index, refreshReserve);
@@ -51,7 +50,7 @@ namespace Trellis
 				y += MenuHost.kFieldH + Layout.kStatusGap;
 			}
 
-			if (Widgets.drawRowEndButton(startY, w, Labels.kRefresh, Labels.kRefreshTooltip))
+			if (Widgets.endButton(startY, w, Labels.kRefresh, Labels.kRefreshTooltip))
 			{
 				rescan();
 

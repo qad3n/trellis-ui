@@ -9,7 +9,11 @@ namespace Trellis
 		internal const float kPI = 3.14159274f;
 		internal const float kDeg2Rad = FastMath.kPI * 2f / 360f;
 		internal const float kRad2Deg = 1f / FastMath.kDeg2Rad;
+		internal const float kHermite = 3f;
+		internal const int kIntBits = 32;
 		private const float kEpsilon = float.Epsilon;
+		private const float kRelative = 1E-06f;
+		private const float kAbsolute = 8f;
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static float abs(float value) => MathF.Abs(value);
@@ -95,7 +99,7 @@ namespace Trellis
 		internal static float round(float value) => MathF.Round(value);
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static int roundToInt(float value) => (int)MathF.Round(value);
+		internal static int roundInt(float value) => (int)MathF.Round(value);
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static int quantise(float value, float quantum) => (int)(value * quantum);
@@ -104,13 +108,13 @@ namespace Trellis
 		internal static float floor(float value) => MathF.Floor(value);
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static int floorToInt(float value) => (int)MathF.Floor(value);
+		internal static int floorInt(float value) => (int)MathF.Floor(value);
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static float ceil(float value) => MathF.Ceiling(value);
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static int ceilToInt(float value) => (int)MathF.Ceiling(value);
+		internal static int ceilInt(float value) => (int)MathF.Ceiling(value);
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		internal static float sin(float radians) => MathF.Sin(radians);
@@ -151,13 +155,13 @@ namespace Trellis
 		{
 			float c = FastMath.clamp01(t);
 
-			c = -2f * c * c * c + 3f * c * c;
+			c = -2f * c * c * c + FastMath.kHermite * c * c;
 			return to * c + from * (1f - c);
 		}
 
 		// unity tolerance formula copied exactly
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal static bool approximately(float a, float b) => MathF.Abs(b - a) < FastMath.max(1E-06f * FastMath.max(MathF.Abs(a), MathF.Abs(b)), FastMath.kEpsilon * 8f);
+		internal static bool approximately(float a, float b) => MathF.Abs(b - a) < FastMath.max(FastMath.kRelative * FastMath.max(MathF.Abs(a), MathF.Abs(b)), FastMath.kEpsilon * FastMath.kAbsolute);
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		private static float sign(float value) => value >= 0f ? 1f : -1f;

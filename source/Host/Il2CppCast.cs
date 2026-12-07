@@ -23,7 +23,7 @@ namespace Trellis
 			}
 		}
 
-		internal static bool sameObject(Il2CppObjectBase a, Il2CppObjectBase b)
+		internal static bool same(Il2CppObjectBase a, Il2CppObjectBase b)
 		{
 			if (a == null || b == null)
 				return object.ReferenceEquals(a, b);
@@ -46,7 +46,7 @@ namespace Trellis
 			}
 			catch (Exception ex)
 			{
-				UiLog.logException($"Il2CppCast.Is<{typeof(T).Name}>", ex);
+				UiLog.exception($"Il2CppCast.Is<{typeof(T).Name}>", ex);
 				return false;
 			}
 		}
@@ -65,7 +65,7 @@ namespace Trellis
 			}
 			catch (Exception ex)
 			{
-				UiLog.logException($"Il2CppCast.As<{typeof(T).Name}>", ex);
+				UiLog.exception($"Il2CppCast.As<{typeof(T).Name}>", ex);
 				return null;
 			}
 		}

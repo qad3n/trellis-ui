@@ -6,9 +6,9 @@ namespace Trellis
 {
 	internal static class Textures
 	{
-		private const int kAnisoLevel = 8;
-
 		internal delegate Color PixelShader(int x, int y);
+
+		private const int kAnisoLevel = 8;
 
 		internal static void destroy(ref Texture2D texture) => Live.destroy(ref texture);
 		internal static void destroy(ref Texture3D texture) => Live.destroy(ref texture);

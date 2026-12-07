@@ -22,21 +22,21 @@ namespace Trellis
 			internal const float kActionW = 110f;
 		}
 
-		internal static void drawEmptyState(Rect area, string title, string message = null)
+		internal static void drawEmpty(Rect area, string title, string message = null)
 		{
-			Color prev = Widgets.beginEmptyFade(title);
+			Color prev = Widgets.fadeEmpty(title);
 
-			Widgets.drawEmptyCard(area, title, message, 0f, false, out Rect cardRect, out float shift);
+			Widgets.emptyCard(area, title, message, 0f, false, out Rect cardRect, out float shift);
 
 			Gui.color = prev;
 		}
 
-		internal static bool drawEmptyStateAction(Rect area, string title, string message, string actionLabel)
+		internal static bool emptyAction(Rect area, string title, string message, string actionLabel)
 		{
-			Color prev = Widgets.beginEmptyFade(title);
+			Color prev = Widgets.fadeEmpty(title);
 
 			float reservedH = EmptyCard.kActionGap + EmptyCard.kActionH;
-			Widgets.drawEmptyCard(area, title, message, reservedH, false, out Rect cardRect, out float shift);
+			Widgets.emptyCard(area, title, message, reservedH, false, out Rect cardRect, out float shift);
 
 			float buttonY = RectMath.y(cardRect) + RectMath.h(cardRect) - EmptyCard.kPadBot - EmptyCard.kActionH;
 
@@ -48,18 +48,18 @@ namespace Trellis
 			return clicked;
 		}
 
-		// no card behind it, the content sits centred in the area it is handed and the caller draws the row of actions inside the fade
-		internal static void drawEmptyStateRow(Rect area, string title, string message, float actionsH, Action<Rect> drawActions)
+		// no card sits behind it so the content sits centred in the area it is handed and the caller draws the row of actions inside the fade
+		internal static void emptyRow(Rect area, string title, string message, float actionsH, Action<Rect> drawActions)
 		{
-			Color prev = Widgets.beginEmptyFade(title);
+			Color prev = Widgets.fadeEmpty(title);
 
 			try
 			{
-				Widgets.drawEmptyCard(area, title, message, Widgets.emptyActionsReserve(actionsH), true, out Rect cardRect, out float shift);
+				Widgets.emptyCard(area, title, message, Widgets.emptyReserve(actionsH), true, out Rect cardRect, out float shift);
 				if (actionsH <= 0f || drawActions == null)
 					return;
 
-				float rowY = RectMath.y(cardRect) + shift + Widgets.emptyStateHeight(RectMath.w(area), message, actionsH) - EmptyCard.kPadBot - actionsH;
+				float rowY = RectMath.y(cardRect) + shift + Widgets.emptyHeight(RectMath.w(area), message, actionsH) - EmptyCard.kPadBot - actionsH;
 				drawActions(RectMath.create(RectMath.x(cardRect) + EmptyCard.kPadX, rowY, RectMath.w(cardRect) - EmptyCard.kPadX * 2f, actionsH));
 			}
 			finally
@@ -69,21 +69,21 @@ namespace Trellis
 		}
 
 		// a filling card is as wide as its area
-		internal static float emptyStateInnerWidth(float areaW) => areaW - EmptyCard.kPadX * 2f;
+		internal static float emptyInner(float areaW) => areaW - EmptyCard.kPadX * 2f;
 
 		// the area width at which a filling card is wide enough for a row of actions of this width
-		internal static float emptyStateWidth(float actionsW) => FastMath.max(EmptyCard.kMinW, actionsW + EmptyCard.kPadX * 2f);
+		internal static float emptyWidth(float actionsW) => FastMath.max(EmptyCard.kMinW, actionsW + EmptyCard.kPadX * 2f);
 
-		internal static float emptyStateHeight(float areaW, string message, float actionsH)
+		internal static float emptyHeight(float areaW, string message, float actionsH)
 		{
-			float messageH = string.IsNullOrEmpty(message) ? 0f : EmptyCard.kGap + UiText.measuredHeight(UiText.wrapStyle(Theme.valueLabel), message, Widgets.emptyStateInnerWidth(areaW));
-			return EmptyCard.kPadTop + EmptyCard.kTitleH + messageH + Widgets.emptyActionsReserve(actionsH) + EmptyCard.kPadBot;
+			float messageH = string.IsNullOrEmpty(message) ? 0f : EmptyCard.kGap + UiText.measuredHeight(UiText.wrapStyle(Theme.valueLabel), message, Widgets.emptyInner(areaW));
+			return EmptyCard.kPadTop + EmptyCard.kTitleH + messageH + Widgets.emptyReserve(actionsH) + EmptyCard.kPadBot;
 		}
 
-		private static float emptyActionsReserve(float actionsH) => actionsH > 0f ? EmptyCard.kActionGap + actionsH : 0f;
-		private static float emptyCardWidth(float areaW) => FastMath.clamp(areaW - EmptyCard.kSideInset, EmptyCard.kMinW, FastMath.min(EmptyCard.kMaxW, areaW));
+		private static float emptyReserve(float actionsH) => actionsH > 0f ? EmptyCard.kActionGap + actionsH : 0f;
+		private static float cardWidth(float areaW) => FastMath.clamp(areaW - EmptyCard.kSideInset, EmptyCard.kMinW, FastMath.min(EmptyCard.kMaxW, areaW));
 
-		private static Color beginEmptyFade(string title)
+		private static Color fadeEmpty(string title)
 		{
 			Color prev = Gui.color;
 
@@ -92,10 +92,10 @@ namespace Trellis
 			return prev;
 		}
 
-		// fill takes the whole area with no card behind the content and centres it, shift is how far the content moved down
-		private static void drawEmptyCard(Rect area, string title, string message, float extraH, bool fill, out Rect cardRect, out float shift)
+		// fill takes the whole area with no card behind the content and centres it and shift is how far the content moved down
+		private static void emptyCard(Rect area, string title, string message, float extraH, bool fill, out Rect cardRect, out float shift)
 		{
-			float cardW = fill ? RectMath.w(area) : Widgets.emptyCardWidth(RectMath.w(area));
+			float cardW = fill ? RectMath.w(area) : Widgets.cardWidth(RectMath.w(area));
 
 			float innerW = cardW - EmptyCard.kPadX * 2f;
 
@@ -118,8 +118,8 @@ namespace Trellis
 			cardRect = RectMath.create(cardX, cardY, cardW, cardH);
 			if (!fill)
 			{
-				Theme.drawBlockBg(cardRect);
-				Theme.drawTopAccent(cardRect, Theme.accentBar, 0f, EmptyCard.kStripeH);
+				Theme.drawBlock(cardRect);
+				Theme.drawAccent(cardRect, Theme.accentBar, 0f, EmptyCard.kStripeH);
 			}
 
 			float textY = cardY + shift + EmptyCard.kPadTop;

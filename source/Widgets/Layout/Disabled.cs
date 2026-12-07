@@ -15,6 +15,11 @@ namespace Trellis
 		private static int m_disabledPass = -1;
 		private static int m_disabledScopes;
 
+		internal static int disabledDepth => Widgets.kDisabledStack.Count;
+
+		// a reveal clip or a covered window only switches input off for a frame and is not a scope
+		internal static bool disabledScoped => Widgets.m_disabledScopes > 0;
+
 		internal static void beginDisabled(bool disabled)
 		{
 			int id = Widgets.nextDisabled();
@@ -48,11 +53,6 @@ namespace Trellis
 				Widgets.m_disabledScopes--;
 		}
 
-		internal static int disabledDepth => Widgets.kDisabledStack.Count;
-
-		// a reveal clip or a covered window only switches input off for a frame and is not a scope
-		internal static bool disabledScoped => Widgets.m_disabledScopes > 0;
-
 		// a block that throws leaves its scopes open and the caller restores the gui state itself
 		internal static void trimDisabled(int depth)
 		{
@@ -72,10 +72,10 @@ namespace Trellis
 				Widgets.kDisabledCounts.Clear();
 			}
 
-			int block = MenuHost.m_currentBlock;
+			int block = MenuHost.m_block;
 			Widgets.kDisabledCounts.TryGetValue(block, out int occurrence);
 			Widgets.kDisabledCounts[block] = occurrence + 1;
-			return unchecked(((int)block * Widgets.kKeyMix) ^ occurrence);
+			return unchecked((block * Widgets.kKeyMix) ^ occurrence);
 		}
 
 		private static float stepDisabled(int id, bool disabled)

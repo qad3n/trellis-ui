@@ -20,7 +20,7 @@ namespace Trellis
 			m_order = new Queue<TKey>(capacity);
 		}
 
-		internal bool tryGetValue(TKey key, out TValue value) => m_entries.TryGetValue(key, out value);
+		internal bool tryFind(TKey key, out TValue value) => m_entries.TryGetValue(key, out value);
 		// the ref is only valid until the next Set
 		internal ref TValue find(TKey key) => ref CollectionsMarshal.GetValueRefOrNullRef(m_entries, key);
 

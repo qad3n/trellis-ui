@@ -8,43 +8,6 @@ namespace Trellis
 {
 	internal static class RichText
 	{
-		internal const string kColorClose = "</color>";
-		private const int kMaxUrl = 256;
-		private const int kMinUrl = 4;
-		private const int kUrlSlack = 32;
-		private const string kWebPrefix = "www.";
-		private const string kHttpsScheme = "https://";
-		private const int kGradientChars = 24;
-		private const string kEscapedOpen = "<\u200B";
-		private const char kFirstPrintable = ' ';
-		private const char kLastPrintable = '~';
-		private const string kBracketReset = "[-]";
-		private const char kBracketOpen = '[';
-		private const char kBracketClose = ']';
-		private const string kResetCapture = "-";
-		private const int kCacheMax = 256;
-
-		// the hash covers TMP shorthand colour tags
-		private static readonly Regex kTagRegex = new Regex(@"</?[a-zA-Z#][^>]*>", RegexOptions.Compiled);
-		private static readonly Regex kColorTag = new Regex(@"</?color[^>]*>", RegexOptions.Compiled);
-		private static readonly Regex kColorOpen = new Regex(@"<color=([^>]*)>", RegexOptions.Compiled);
-		private static readonly Regex kColorCloseRegex = new Regex(@"</color>", RegexOptions.Compiled);
-		private static readonly Regex kBracketSpan = new Regex(@"\[([0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?|-)\]", RegexOptions.Compiled);
-		private static readonly Regex kControlChars = new Regex(@"[\x00-\x08\x0B\x0E-\x1F\x7F]", RegexOptions.Compiled);
-		private static readonly Regex kSpaceControl = new Regex(@"[\t\n\r\f\v]", RegexOptions.Compiled);
-		private static readonly Regex kUrlRegex = new Regex(@"\b(?:https?://|www\.)[^\s<>""'\[\]]+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-		private static readonly Regex kTrailingPunct = new Regex(@"[.,)\]!?;:]+$", RegexOptions.Compiled);
-		private static readonly MarkupRules kNameRules = new MarkupRules(true, true, false);
-		private static readonly MarkupRules kColorRules = new MarkupRules(false, true, false);
-		private static readonly MarkupRules kDisplayRules = new MarkupRules(true, false, false);
-		private static readonly MarkupRules kWireRules = new MarkupRules(true, false, true);
-		private static readonly EvictingCache<string, string> kStripped = new EvictingCache<string, string>(RichText.kCacheMax);
-		private static readonly EvictingCache<string, string> kColorless = new EvictingCache<string, string>(RichText.kCacheMax);
-		private static readonly char[] kNameEnds = new[] { Markup.kValueSeparator, Markup.kAttributeSeparator, Markup.kEnd };
-
-		private static int m_nameMarkup = int.MaxValue;
-		private static int m_nameVisible = int.MaxValue;
-
 		internal struct UrlSpan
 		{
 			internal int m_renderedStart;
@@ -63,7 +26,6 @@ namespace Trellis
 			internal const char kValueSeparator = '=';
 			internal const char kAttributeSeparator = ' ';
 			internal const string kColorPrefix = "<color=#";
-			internal const char kNewline = '\n';
 			internal const int kWireDigits = 6;
 		}
 
@@ -92,6 +54,43 @@ namespace Trellis
 				m_tag = tag;
 			}
 		}
+
+		internal const string kColorClose = "</color>";
+		private const int kMaxUrl = 256;
+		private const int kMinUrl = 4;
+		private const int kUrlSlack = 32;
+		private const string kWebPrefix = "www.";
+		private const string kHttpsScheme = "https://";
+		private const int kGradientChars = 24;
+		private const string kEscapedOpen = "<\u200B";
+		private const char kFirstPrintable = ' ';
+		private const char kLastPrintable = '~';
+		private const string kBracketReset = "[-]";
+		private const char kBracketOpen = '[';
+		private const char kBracketClose = ']';
+		private const string kResetCapture = "-";
+		private const int kCacheMax = 256;
+
+		// the hash covers TMP shorthand colour tags
+		private static readonly Regex kTagRegex = new Regex(@"</?[a-zA-Z#][^>]*>", RegexOptions.Compiled);
+		private static readonly Regex kColorTag = new Regex(@"</?color[^>]*>", RegexOptions.Compiled);
+		private static readonly Regex kColorOpen = new Regex(@"<color=([^>]*)>", RegexOptions.Compiled);
+		private static readonly Regex kCloseRegex = new Regex(@"</color>", RegexOptions.Compiled);
+		private static readonly Regex kBracketSpan = new Regex(@"\[([0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?|-)\]", RegexOptions.Compiled);
+		private static readonly Regex kControlChars = new Regex(@"[\x00-\x08\x0B\x0E-\x1F\x7F]", RegexOptions.Compiled);
+		private static readonly Regex kSpaceControl = new Regex(@"[\t\n\r\f\v]", RegexOptions.Compiled);
+		private static readonly Regex kUrlRegex = new Regex(@"\b(?:https?://|www\.)[^\s<>""'\[\]]+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+		private static readonly Regex kTrailingPunct = new Regex(@"[.,)\]!?;:]+$", RegexOptions.Compiled);
+		private static readonly MarkupRules kNameRules = new MarkupRules(true, true, false);
+		private static readonly MarkupRules kColorRules = new MarkupRules(false, true, false);
+		private static readonly MarkupRules kDisplayRules = new MarkupRules(true, false, false);
+		private static readonly MarkupRules kWireRules = new MarkupRules(true, false, true);
+		private static readonly EvictingCache<string, string> kStripped = new EvictingCache<string, string>(RichText.kCacheMax);
+		private static readonly EvictingCache<string, string> kColorless = new EvictingCache<string, string>(RichText.kCacheMax);
+		private static readonly char[] kNameEnds = new[] { Markup.kValueSeparator, Markup.kAttributeSeparator, Markup.kEnd };
+
+		private static int m_nameMarkup = int.MaxValue;
+		private static int m_nameVisible = int.MaxValue;
 
 		// maps a string index to the same spot in the text imgui lays out once its tags are parsed away
 		// imgui eats every tag shaped token including ones it cannot draw like link so all of them count
@@ -133,7 +132,8 @@ namespace Trellis
 
 		internal static string buildGradient(string text, (byte r, byte g, byte b)[] colors, bool cyclic)
 		{
-			if (string.IsNullOrEmpty(text) || colors == null || colors.Length == 0)
+			bool plain = string.IsNullOrEmpty(text) || colors == null || colors.Length == 0;
+			if (plain)
 				return text;
 
 			int visibleCount = RichText.countGlyphs(text);
@@ -157,7 +157,7 @@ namespace Trellis
 			return builder.ToString();
 		}
 
-		internal static bool hasColor(string text) => !string.IsNullOrEmpty(text) && RichText.kColorOpen.IsMatch(text);
+		internal static bool colored(string text) => !string.IsNullOrEmpty(text) && RichText.kColorOpen.IsMatch(text);
 
 		internal static int countSpans(string text)
 		{
@@ -172,7 +172,7 @@ namespace Trellis
 			if (string.IsNullOrEmpty(text))
 				return text ?? string.Empty;
 
-			return RichText.kColorOpen.Replace(text, RichText.lowerMatch);
+			return RichText.kColorOpen.Replace(text, RichText.lower);
 		}
 
 		internal static int countGlyphs(string text)
@@ -231,23 +231,23 @@ namespace Trellis
 			return builder == null ? text : builder.ToString();
 		}
 
-		internal static string fromGameHex(string text)
+		internal static string fromGame(string text)
 		{
 			if (string.IsNullOrEmpty(text))
 				return text ?? string.Empty;
 
-			return RichText.balanceMarkup(RichText.expandBrackets(text), RichText.kWireRules);
+			return RichText.balance(RichText.expandBrackets(text), RichText.kWireRules);
 		}
 
-		internal static string toGameHexSource(string text)
+		internal static string toGame(string text)
 		{
 			if (string.IsNullOrEmpty(text))
 				return text ?? string.Empty;
 
-			string balanced = RichText.balanceMarkup(text, RichText.kWireRules);
+			string balanced = RichText.balance(text, RichText.kWireRules);
 
 			string bracketed = RichText.kColorOpen.Replace(balanced, RichText.toBracket);
-			return RichText.kColorCloseRegex.Replace(bracketed, (Match match) =>
+			return RichText.kCloseRegex.Replace(bracketed, (Match match) =>
 			{
 				int next = match.Index + match.Length;
 				return next >= bracketed.Length || bracketed[next] == RichText.kBracketOpen ? string.Empty : RichText.kBracketReset;
@@ -258,7 +258,7 @@ namespace Trellis
 		{
 			if (string.IsNullOrEmpty(text))
 				return text ?? string.Empty;
-			if (RichText.kStripped.tryGetValue(text, out string cached))
+			if (RichText.kStripped.tryFind(text, out string cached))
 				return cached;
 
 			string result = RichText.kTagRegex.Replace(text, string.Empty);
@@ -272,7 +272,7 @@ namespace Trellis
 				return text ?? string.Empty;
 			if (text.IndexOf(Markup.kColor, StringComparison.Ordinal) < 0)
 				return text;
-			if (RichText.kColorless.tryGetValue(text, out string cached))
+			if (RichText.kColorless.tryFind(text, out string cached))
 				return cached;
 
 			string result = RichText.kColorTag.Replace(text, string.Empty);
@@ -289,12 +289,12 @@ namespace Trellis
 			return RichText.kBracketSpan.Replace(stripped, string.Empty);
 		}
 
-		internal static string visibleText(string text)
+		internal static string visible(string text)
 		{
 			if (string.IsNullOrEmpty(text))
 				return text ?? string.Empty;
 
-			return RichText.stripTags(RichText.fromGameHex(text));
+			return RichText.stripTags(RichText.fromGame(text));
 		}
 
 		// player names stay uncapped until the host sets its caps
@@ -311,10 +311,10 @@ namespace Trellis
 			if (string.IsNullOrEmpty(text))
 				return text ?? string.Empty;
 
-			return RichText.balanceMarkup(RichText.fromGameHex(text), RichText.kColorRules);
+			return RichText.balance(RichText.fromGame(text), RichText.kColorRules);
 		}
 
-		internal static string normalizeMarkup(string text) => RichText.balanceMarkup(text, RichText.kDisplayRules);
+		internal static string normalizeMarkup(string text) => RichText.balance(text, RichText.kDisplayRules);
 
 		internal static string truncateVisible(string text, int maxVisible)
 		{
@@ -337,7 +337,7 @@ namespace Trellis
 
 					visible += take;
 					if (take < gap || visible >= maxVisible)
-						return RichText.balanceMarkup(builder.ToString(), RichText.kDisplayRules);
+						return RichText.balance(builder.ToString(), RichText.kDisplayRules);
 				}
 
 				builder.Append(tag.Value);
@@ -350,17 +350,17 @@ namespace Trellis
 				return text;
 
 			builder.Append(text, position, tail);
-			return RichText.balanceMarkup(builder.ToString(), RichText.kDisplayRules);
+			return RichText.balance(builder.ToString(), RichText.kDisplayRules);
 		}
 
 		internal static string sanitizeName(string text, int maxTotal, int maxVisible)
 		{
 			string cleaned = RichText.stripControls(text, maxTotal);
 
-			string sanitized = RichText.balanceMarkup(RichText.fromGameHex(cleaned), RichText.kNameRules);
+			string sanitized = RichText.balance(RichText.fromGame(cleaned), RichText.kNameRules);
 
 			string truncated = RichText.truncateVisible(sanitized, maxVisible);
-			FontGlyphCache.logMissing(truncated, nameof(RichText.sanitizeName));
+			GlyphCache.logMissing(truncated, nameof(RichText.sanitizeName));
 			return truncated;
 		}
 
@@ -435,7 +435,16 @@ namespace Trellis
 			return builder.ToString();
 		}
 
-		private static string lowerMatch(Match match) => match.Value.ToLowerInvariant();
+		internal static string stripControls(string text, int maxLength)
+		{
+			if (string.IsNullOrEmpty(text))
+				return string.Empty;
+
+			string limited = text.Length <= maxLength ? text : RichText.trimTag(text[..maxLength]);
+			return RichText.kControlChars.Replace(RichText.kSpaceControl.Replace(limited, " "), string.Empty);
+		}
+
+		private static string lower(Match match) => match.Value.ToLowerInvariant();
 		private static string toBracket(Match match) => $"{RichText.kBracketOpen}{match.Groups[1].Value.TrimStart(ColorHex.kPrefix).ToUpperInvariant()}{RichText.kBracketClose}";
 
 		private static void appendRun(StringBuilder builder, string text, int start, int end, (byte r, byte g, byte b)[] colors, int visibleCount, bool cyclic, ref int glyphIndex)
@@ -505,7 +514,7 @@ namespace Trellis
 		}
 
 		// peers send colours vanilla never checks
-		private static string balanceMarkup(string text, in MarkupRules rules)
+		private static string balance(string text, in MarkupRules rules)
 		{
 			if (string.IsNullOrEmpty(text))
 				return text ?? string.Empty;
@@ -554,7 +563,8 @@ namespace Trellis
 			}
 
 			// imgui prints the tmp shorthand raw
-			if (!closing && name.Length > 0 && name[0] == ColorHex.kPrefix)
+			bool hex = !closing && name.Length > 0 && name[0] == ColorHex.kPrefix;
+			if (hex)
 			{
 				RichText.pushColor(builder, open, tag[nameStart..^1], rules);
 				return;
@@ -634,15 +644,6 @@ namespace Trellis
 
 			bool markup = fragment.Length > 0 && fragment[0] == Markup.kCloser || fragment.StartsWith(Markup.kColor, StringComparison.OrdinalIgnoreCase);
 			return markup ? text[..open] : text;
-		}
-
-		internal static string stripControls(string text, int maxLength)
-		{
-			if (string.IsNullOrEmpty(text))
-				return string.Empty;
-
-			string limited = text.Length <= maxLength ? text : RichText.trimTag(text[..maxLength]);
-			return RichText.kControlChars.Replace(RichText.kSpaceControl.Replace(limited, " "), string.Empty);
 		}
 
 		private static string trimTag(string text)
