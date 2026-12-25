@@ -52,6 +52,9 @@ namespace Trellis
 			return m;
 		}
 
+		// a gui matrix only ever scales and moves
+		internal static bool same2D(in Matrix4x4 a, in Matrix4x4 b) => a.m00 == b.m00 && a.m11 == b.m11 && a.m03 == b.m03 && a.m13 == b.m13;
+
 		internal static Matrix4x4 translation(in Vector3 offset)
 		{
 			Matrix4x4 m = VectorMath.kIdentityMatrix;

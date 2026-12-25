@@ -276,6 +276,8 @@ namespace Trellis
 
 			UiText.kFitCache.clear();
 
+			UiText.kEllipsisCache.clear();
+
 			UiText.kNaturalSizes.clear();
 
 			UiText.kStyleMetrics.Clear();

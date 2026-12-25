@@ -231,7 +231,6 @@ namespace Trellis
 		internal static readonly WidgetChrome kItemChrome = new WidgetChrome();
 		private static readonly WidgetChrome[] kStyleChromes = new[] { Theme.kButtonChrome, Theme.kDangerChrome, Theme.kPopupChrome, Theme.kTabChrome, Theme.kActiveTab, Theme.kSubTab, Theme.kActiveSub, Theme.kDropdownChrome, Theme.kDropdownOpen, Theme.kFieldChrome, Theme.kKeybindCapture };
 		private static readonly List<Texture2D> kTrackedTextures = new List<Texture2D>();
-		private static readonly List<Texture2D> kCaretTextures = new List<Texture2D>();
 		private static readonly List<Action> kRebuildHooks = new List<Action>();
 		private static readonly List<Action> kCleanupHooks = new List<Action>();
 		private static readonly List<StyleText> kStyleTexts = new List<StyleText>();
@@ -360,24 +359,6 @@ namespace Trellis
 		internal static void addCleanup(Action hook) => Theme.kCleanupHooks.Add(hook);
 
 		internal static Texture2D horizontalFade(Func<Color> source) => Theme.createHorizontal(source, Theme.kFadeWidth);
-
-		internal static void applyCursor()
-		{
-			try
-			{
-				GUISettings settings = GUI.skin?.settings;
-				if (settings == null)
-					return;
-
-				settings.cursorColor = Text.m_primary;
-				settings.selectionColor = ColorMath.fade(Theme.m_accent, ThemeConstants.kAlphaSelection);
-				settings.cursorFlashSpeed = 0f;
-			}
-			catch (Exception ex)
-			{
-				UiLog.debug($"[Theme.applyCursor] {ex.Message}");
-			}
-		}
 
 		internal static void init()
 		{
@@ -713,6 +694,16 @@ namespace Trellis
 			Gui.drawStroke(RectMath.minMax(RectMath.x(box.m_outer) + inset, top, RectMath.xMax(box.m_outer) - inset, bottom), ColorMath.shade(surface, ThemeConstants.Chrome.kShadowShade));
 		}
 
+		// the next init builds everything again so this is safe to call at any time
+		internal static void release()
+		{
+			Theme.cleanup();
+			ThemeTint.release();
+
+			Theme.m_caretFrames = null;
+			Theme.m_hoverFrames = null;
+		}
+
 		private static void cleanup()
 		{
 			foreach (Texture2D texture in Theme.kTrackedTextures)
@@ -793,8 +784,27 @@ namespace Trellis
 
 			Theme.m_cursorText = Text.m_primary;
 			Theme.m_cursorAccent = Theme.m_accent;
-			Theme.m_cursorApplied = true;
-			Theme.applyCursor();
+			Theme.m_cursorApplied = Theme.applyCursor();
+		}
+
+		private static bool applyCursor()
+		{
+			try
+			{
+				GUISettings settings = GUI.skin?.settings;
+				if (settings == null)
+					return false;
+
+				settings.cursorColor = Text.m_primary;
+				settings.selectionColor = ColorMath.fade(Theme.m_accent, ThemeConstants.kAlphaSelection);
+				settings.cursorFlashSpeed = 0f;
+				return true;
+			}
+			catch (Exception ex)
+			{
+				UiLog.debug($"[Theme.applyCursor] {ex.Message}");
+				return false;
+			}
 		}
 
 		private static float accentAlpha(float baseAlpha)
@@ -1039,7 +1049,7 @@ namespace Trellis
 
 			Theme.divider = Theme.createFlat(Theme.acuteColor);
 			Theme.buildStyles(font);
-			Theme.applyCursor();
+			Theme.refreshCursor();
 
 			UiLog.debug("[Theme.initCore] stage styles done");
 
@@ -1228,9 +1238,6 @@ namespace Trellis
 				float[] coverage = Theme.bakeCoverage(i * step);
 				Theme.m_caretFrames[i] = ThemeTint.create(Caret.kRes, Caret.kRes, coverage, () => Theme.m_caretNormal, FilterMode.Bilinear, true);
 				Theme.m_hoverFrames[i] = ThemeTint.create(Caret.kRes, Caret.kRes, coverage, () => Theme.m_caretHover, FilterMode.Bilinear, true);
-
-				Theme.kCaretTextures.Add(Theme.m_caretFrames[i]);
-				Theme.kCaretTextures.Add(Theme.m_hoverFrames[i]);
 			}
 		}
 

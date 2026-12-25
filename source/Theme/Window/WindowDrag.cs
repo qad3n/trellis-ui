@@ -27,7 +27,8 @@ namespace Trellis
 					beginMove(mouse, window);
 			}
 
-			released = Input.GetMouseButtonUp(0);
+			// a release while the window was hidden or unfocused never reports its up
+			released = Input.GetMouseButtonUp(0) || active && !Input.GetMouseButton(0);
 			if (released)
 				end();
 			return claimed;

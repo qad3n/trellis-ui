@@ -20,8 +20,8 @@ namespace Trellis
 		}
 
 		private static readonly Dictionary<string, string> kDropdownCaptions = new Dictionary<string, string>();
-		private static readonly Dictionary<string[], float> kButtonWidths = new Dictionary<string[], float>();
-		private static readonly Dictionary<string[], float> kItemWidths = new Dictionary<string[], float>();
+		private static readonly EvictingCache<string[], float> kButtonWidths = new EvictingCache<string[], float>(Widgets.kMarkupMax);
+		private static readonly EvictingCache<string[], float> kItemWidths = new EvictingCache<string[], float>(Widgets.kMarkupMax);
 		private static readonly GUIContent kMeasureContent = new GUIContent();
 
 		private static string m_dropdownId;
@@ -310,9 +310,9 @@ namespace Trellis
 			if (Widgets.m_widthsVersion == version)
 				return;
 
-			Widgets.kButtonWidths.Clear();
+			Widgets.kButtonWidths.clear();
 
-			Widgets.kItemWidths.Clear();
+			Widgets.kItemWidths.clear();
 
 			Widgets.m_widthsVersion = version;
 		}
@@ -321,7 +321,7 @@ namespace Trellis
 		{
 			Widgets.refreshWidths();
 
-			if (Widgets.kButtonWidths.TryGetValue(options, out float cached))
+			if (Widgets.kButtonWidths.tryFind(options, out float cached))
 				return cached;
 
 			float widest = 0f;
@@ -335,7 +335,7 @@ namespace Trellis
 
 				widest = optionWidth;
 			}
-			Widgets.kButtonWidths[options] = widest;
+			Widgets.kButtonWidths.set(options, widest);
 			return widest;
 		}
 
@@ -343,7 +343,7 @@ namespace Trellis
 		{
 			Widgets.refreshWidths();
 
-			if (Widgets.kItemWidths.TryGetValue(options, out float cached))
+			if (Widgets.kItemWidths.tryFind(options, out float cached))
 				return cached;
 
 			float widest = 0f;
@@ -359,7 +359,7 @@ namespace Trellis
 			}
 
 			float result = widest + DropdownLayout.kPopupPad;
-			Widgets.kItemWidths[options] = result;
+			Widgets.kItemWidths.set(options, result);
 			return result;
 		}
 

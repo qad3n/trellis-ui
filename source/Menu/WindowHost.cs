@@ -51,6 +51,8 @@ namespace Trellis
 			Widgets.m_overlayPass = true;
 			WindowHost.interactive = live;
 
+			GuiState saved = Gui.capture();
+
 			Gui.enabled = live;
 			try
 			{
@@ -67,6 +69,8 @@ namespace Trellis
 			catch (Exception ex)
 			{
 				UiLog.exception(location, ex);
+
+				Gui.unwind(saved);
 
 				InputFocus.clear();
 			}

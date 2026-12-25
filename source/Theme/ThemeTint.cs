@@ -61,6 +61,14 @@ namespace Trellis
 				ThemeTint.kPersistentEntries[i].m_primed = false;
 		}
 
+		internal static void release()
+		{
+			foreach (Entry entry in ThemeTint.kPersistentEntries)
+				Textures.destroy(entry.m_texture);
+
+			ThemeTint.kPersistentEntries.Clear();
+		}
+
 		internal static Color32 toColor32(in Color color) => ColorMath.rgba32((byte)FastMath.roundInt(FastMath.clamp01(color.r) * ThemeTint.kByteMax), (byte)FastMath.roundInt(FastMath.clamp01(color.g) * ThemeTint.kByteMax), (byte)FastMath.roundInt(FastMath.clamp01(color.b) * ThemeTint.kByteMax), (byte)FastMath.roundInt(FastMath.clamp01(color.a) * ThemeTint.kByteMax));
 
 		private static void retintList(List<Entry> list)

@@ -78,7 +78,7 @@ namespace Trellis
 		private static readonly Regex kCloseRegex = new Regex(@"</color>", RegexOptions.Compiled);
 		private static readonly Regex kBracketSpan = new Regex(@"\[([0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?|-)\]", RegexOptions.Compiled);
 		private static readonly Regex kControlChars = new Regex(@"[\x00-\x08\x0B\x0E-\x1F\x7F]", RegexOptions.Compiled);
-		private static readonly Regex kSpaceControl = new Regex(@"[\t\n\r\f\v]", RegexOptions.Compiled);
+		private static readonly Regex kSpaceControl = new Regex(@"[\t\n\r\f\v\u0085\u2028\u2029]", RegexOptions.Compiled);
 		private static readonly Regex kUrlRegex = new Regex(@"\b(?:https?://|www\.)[^\s<>""'\[\]]+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 		private static readonly Regex kTrailingPunct = new Regex(@"[.,)\]!?;:]+$", RegexOptions.Compiled);
 		private static readonly MarkupRules kNameRules = new MarkupRules(true, true, false);

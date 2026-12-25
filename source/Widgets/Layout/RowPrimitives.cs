@@ -26,9 +26,10 @@ namespace Trellis
 		}
 
 		private const int kMarkupMax = 1 << 9;
+		private const int kWidgetMax = 1 << 12;
 
 		private static readonly Dictionary<(string prefix, int index), string> kIndexedIds = new Dictionary<(string prefix, int index), string>();
-		private static readonly Dictionary<(int block, string prefix, string label, int occurrence), string> kWidgetIds = new Dictionary<(int block, string prefix, string label, int occurrence), string>();
+		private static readonly EvictingCache<(int block, string prefix, string label, int occurrence), string> kWidgetIds = new EvictingCache<(int block, string prefix, string label, int occurrence), string>(Widgets.kWidgetMax);
 		private static readonly Dictionary<(int block, string prefix, string label), int> kOccurrences = new Dictionary<(int block, string prefix, string label), int>();
 		private static readonly EvictingCache<(int count, string noun, string inner, string trailing), string> kCountLines = new EvictingCache<(int count, string noun, string inner, string trailing), string>(Widgets.kMarkupMax);
 
@@ -136,11 +137,11 @@ namespace Trellis
 			int occurrence = Widgets.nextOccurrence(prefix, label);
 
 			(int, string, string, int) cacheKey = (MenuHost.m_block, prefix, label, occurrence);
-			if (Widgets.kWidgetIds.TryGetValue(cacheKey, out string id))
+			if (Widgets.kWidgetIds.tryFind(cacheKey, out string id))
 				return id;
 
 			id = occurrence == 1 ? $"{prefix}:{MenuHost.m_block}:{label}" : $"{prefix}:{MenuHost.m_block}:{label}#{occurrence}";
-			Widgets.kWidgetIds[cacheKey] = id;
+			Widgets.kWidgetIds.set(cacheKey, id);
 			return id;
 		}
 

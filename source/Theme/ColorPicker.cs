@@ -403,16 +403,6 @@ namespace Trellis
 			ColorPicker.m_fadingId = null;
 		}
 
-		internal static void cleanup()
-		{
-			ColorPicker.closePopup();
-			ColorPicker.m_activeAnim = null;
-			ColorPicker.m_fadingId = null;
-			ColorPicker.invalidateTextures();
-
-			ColorPicker.kStates.Clear();
-		}
-
 		internal static void invalidateTextures()
 		{
 			Textures.destroy(ref ColorPicker.m_hueTexture);

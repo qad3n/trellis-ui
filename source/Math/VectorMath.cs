@@ -18,6 +18,7 @@ namespace Trellis
 
 		private const float kMinSegment = 0.0001f;
 		private const float kDegenerateSqr = 0.000001f;
+		private const float kParallelSqr = 1e-10f;
 		private const float kMaxAlignment = 0.95f;
 
 		// unity Vector3.zero getters box through interop
@@ -369,9 +370,12 @@ namespace Trellis
 				{
 					float cross = VectorMath.dot(spanA, spanB);
 
-					float denominator = sqrA * sqrB - cross * cross;
+					Vector3 normal = VectorMath.cross(spanA, spanB);
 
-					s = denominator > VectorMath.kDegenerateSqr ? FastMath.clamp01((cross * projectionB - projectionA * sqrB) / denominator) : 0f;
+					// the determinant sqrA times sqrB minus cross squared cancels to noise on short or nearly parallel spans
+					float normalSqr = VectorMath.dot(normal, normal);
+
+					s = normalSqr > VectorMath.kParallelSqr * sqrA * sqrB ? FastMath.clamp01(VectorMath.dot(VectorMath.cross(spanB, offset), normal) / normalSqr) : 0f;
 
 					t = (cross * s + projectionB) / sqrB;
 					if (t < 0f)
@@ -388,7 +392,7 @@ namespace Trellis
 					}
 				}
 			}
-			return VectorMath.distance(VectorMath.add(aStart, VectorMath.mul(spanA, s)), VectorMath.add(bStart, VectorMath.mul(spanB, t)));
+			return VectorMath.magnitude(VectorMath.sub(VectorMath.add(offset, VectorMath.mul(spanA, s)), VectorMath.mul(spanB, t)));
 		}
 
 		internal static float magnitudePow(Vector3 v, float exponent) => FastMath.pow(VectorMath.magnitude(v), exponent);

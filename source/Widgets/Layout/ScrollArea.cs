@@ -46,6 +46,7 @@ namespace Trellis
 
 			Gui.beginClip(clipRect);
 
+			GuiState saved = Gui.capture();
 			try
 			{
 				drawContent(region);
@@ -53,6 +54,8 @@ namespace Trellis
 			catch (Exception ex)
 			{
 				UiLog.exception("Widgets.scrollRegion", ex);
+
+				Gui.unwind(saved);
 			}
 			finally
 			{
@@ -80,6 +83,7 @@ namespace Trellis
 
 			Gui.beginClip(area);
 
+			GuiState saved = Gui.capture();
 			try
 			{
 				drawBody(RectMath.w(area));
@@ -87,6 +91,8 @@ namespace Trellis
 			catch (Exception ex)
 			{
 				UiLog.exception("Widgets.drawReveal", ex);
+
+				Gui.unwind(saved);
 			}
 			finally
 			{

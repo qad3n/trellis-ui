@@ -1035,13 +1035,7 @@ namespace Trellis
 
 				Widgets.resetOccurrences();
 
-				Color savedColor = Gui.color;
-
-				bool savedEnabled = Gui.enabled;
-
-				Matrix4x4 savedMatrix = Gui.matrix;
-
-				int savedDisabled = Widgets.disabledDepth;
+				GuiState saved = Gui.capture();
 
 				MenuAnimation.beginMeasure();
 
@@ -1064,13 +1058,7 @@ namespace Trellis
 
 					RowFlow.abort();
 
-					ContentClip.unwind();
-
-					Widgets.trimDisabled(savedDisabled);
-
-					Gui.color = savedColor;
-					Gui.enabled = savedEnabled;
-					Gui.matrix = savedMatrix;
+					Gui.unwind(saved);
 				}
 				finally
 				{

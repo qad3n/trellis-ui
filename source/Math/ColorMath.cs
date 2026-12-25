@@ -339,7 +339,7 @@ namespace Trellis
 		}
 
 		internal static byte toByte(float value) => (byte)FastMath.clamp(FastMath.roundInt(value * ColorMath.kChannelScale), 0, ColorMath.kChannelMax);
-		internal static byte lerpByte(byte a, byte b, float t) => (byte)(a + (b - a) * t);
+		internal static byte lerpByte(byte a, byte b, float t) => (byte)(a + (b - a) * t + 0.5f);
 
 		internal static (byte r, byte g, byte b) interpolate((byte r, byte g, byte b)[] colors, float t)
 		{

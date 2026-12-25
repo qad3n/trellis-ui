@@ -196,7 +196,6 @@ namespace Trellis
 				return;
 
 			Theme.init();
-			Theme.applyCursor();
 
 			MenuAnimation.beginFrame();
 
@@ -223,6 +222,8 @@ namespace Trellis
 
 			Color prevColor = Gui.color;
 
+			GuiState saved = Gui.capture();
+
 			Gui.color = ColorMath.withAlpha(ColorMath.kWhite, fade * Theme.menuAlpha);
 
 			try
@@ -231,6 +232,8 @@ namespace Trellis
 			}
 			catch (Exception ex)
 			{
+				Gui.unwind(saved);
+
 				MenuHost.noteFailure(ex);
 			}
 			finally
@@ -563,6 +566,7 @@ namespace Trellis
 
 		private static void oldHeader(float x, float y, float w, int outIndex)
 		{
+			GuiState saved = Gui.capture();
 			try
 			{
 				using (MenuAnimation.beginOutgoing(MenuHost.kSwitchKey))
@@ -571,6 +575,8 @@ namespace Trellis
 			catch (Exception ex)
 			{
 				UiLog.exception("MenuHost.oldHeader", ex);
+
+				Gui.unwind(saved);
 			}
 		}
 
@@ -579,6 +585,8 @@ namespace Trellis
 			int savedActive = MenuHost.m_activeTab;
 
 			MenuHost.m_activeTab = outIndex;
+
+			GuiState saved = Gui.capture();
 			try
 			{
 				float itemW = MenuHost.itemWidth(outIndex, RectMath.w(viewRect));
@@ -603,6 +611,8 @@ namespace Trellis
 			catch (Exception ex)
 			{
 				UiLog.exception("MenuHost.oldContent", ex);
+
+				Gui.unwind(saved);
 			}
 			finally
 			{

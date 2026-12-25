@@ -30,11 +30,18 @@ namespace Trellis
 			internal const int kTopRight = 2;
 		}
 
+		private enum ClipKind : byte
+		{
+			Clip,
+			Group,
+			Scroll
+		}
+
 		internal const float kDesignWidth = 1920f;
 
 		private static readonly EvictingCache<string, GUIContent> kContentCache = new EvictingCache<string, GUIContent>(ContentCache.kMax);
 		private static readonly EvictingCache<string, GUIContent> kPlainContents = new EvictingCache<string, GUIContent>(ContentCache.kMax);
-		private static readonly List<Vector2> kClipOrigins = new List<Vector2>();
+		private static readonly List<(Vector2 parent, ClipKind kind)> kClips = new List<(Vector2 parent, ClipKind kind)>();
 		private static GUIContent m_emptyContent;
 		private static Texture2D m_whiteTexture;
 		private static Il2CppStructArray<Vector3> m_worldCorners;
@@ -106,6 +113,7 @@ namespace Trellis
 			}
 		}
 
+		internal static int clipDepth => Gui.kClips.Count;
 		internal static float devicePixel => Gui.m_matrixScale > 0f ? 1f / Gui.m_matrixScale : 1f;
 		// the unity property is an invoke on every read
 		internal static Texture2D whiteTexture => Gui.m_whiteTexture ??= Texture2D.whiteTexture;
@@ -229,13 +237,13 @@ namespace Trellis
 		internal static void beginClip(Rect rect)
 		{
 			GUI.BeginClip(rect);
-			Gui.pushOrigin(RectMath.x(rect), RectMath.y(rect));
+			Gui.pushOrigin(RectMath.x(rect), RectMath.y(rect), ClipKind.Clip);
 		}
 
 		internal static void beginClip(Rect rect, Vector2 scrollOffset)
 		{
 			GUI.BeginClip(rect, scrollOffset, VectorMath.kZero2, false);
-			Gui.pushOrigin(RectMath.x(rect) + scrollOffset.x, RectMath.y(rect) + scrollOffset.y);
+			Gui.pushOrigin(RectMath.x(rect) + scrollOffset.x, RectMath.y(rect) + scrollOffset.y, ClipKind.Clip);
 		}
 
 		internal static void endClip()
@@ -247,7 +255,7 @@ namespace Trellis
 		internal static void beginGroup(Rect rect)
 		{
 			GUI.BeginGroup(rect);
-			Gui.pushOrigin(RectMath.x(rect), RectMath.y(rect));
+			Gui.pushOrigin(RectMath.x(rect), RectMath.y(rect), ClipKind.Group);
 		}
 
 		internal static void endGroup()
@@ -261,7 +269,7 @@ namespace Trellis
 		internal static Vector2 beginScroll(Rect viewRect, Vector2 scrollPosition, Rect virtualRect)
 		{
 			Vector2 applied = GUI.BeginScrollView(viewRect, scrollPosition, virtualRect, GUIStyle.none, GUIStyle.none);
-			Gui.pushOrigin(RectMath.x(viewRect) + MathF.Round(-applied.x - RectMath.x(virtualRect)), RectMath.y(viewRect) + MathF.Round(-applied.y - RectMath.y(virtualRect)));
+			Gui.pushOrigin(RectMath.x(viewRect) + MathF.Round(-applied.x - RectMath.x(virtualRect)), RectMath.y(viewRect) + MathF.Round(-applied.y - RectMath.y(virtualRect)), ClipKind.Scroll);
 			return applied;
 		}
 
@@ -269,6 +277,25 @@ namespace Trellis
 		{
 			GUI.EndScrollView();
 			Gui.popOrigin();
+		}
+
+		internal static GuiState capture() => new GuiState(Gui.kClips.Count, Widgets.disabledDepth, Gui.m_colorShadow, Gui.m_enabledShadow, Gui.m_matrixShadow);
+
+		// a clip left on the gui stack corrupts every later control
+		internal static void unwind(in GuiState state)
+		{
+			ContentClip.unwind(state.m_clips);
+
+			while (Gui.kClips.Count > state.m_clips)
+				Gui.endTop();
+
+			Widgets.trimDisabled(state.m_disabled);
+
+			Gui.color = state.m_color;
+			Gui.enabled = state.m_enabled;
+
+			if (!MatrixMath.same2D(Gui.m_matrixShadow, state.m_matrix))
+				Gui.matrix = state.m_matrix;
 		}
 
 		internal static Rect clampScreen(Rect rect)
@@ -536,23 +563,41 @@ namespace Trellis
 
 		private static float edgeThickness(float span, float thickness) => FastMath.min(Gui.snapThickness(thickness), FastMath.max(0f, span));
 
-		private static void pushOrigin(float x, float y)
+		private static void pushOrigin(float x, float y, ClipKind kind)
 		{
-			Gui.kClipOrigins.Add(VectorMath.v2(Gui.m_clipX, Gui.m_clipY));
+			Gui.kClips.Add((VectorMath.v2(Gui.m_clipX, Gui.m_clipY), kind));
 
 			Gui.m_clipX += x;
 			Gui.m_clipY += y;
 		}
 
+		private static void endTop()
+		{
+			switch (Gui.kClips[^1].kind)
+			{
+				case ClipKind.Group:
+					Gui.endGroup();
+					break;
+
+				case ClipKind.Scroll:
+					Gui.endScroll();
+					break;
+
+				default:
+					Gui.endClip();
+					break;
+			}
+		}
+
 		private static void popOrigin()
 		{
-			int top = Gui.kClipOrigins.Count - 1;
+			int top = Gui.kClips.Count - 1;
 			if (top < 0)
 				return;
 
-			Vector2 parent = Gui.kClipOrigins[top];
+			Vector2 parent = Gui.kClips[top].parent;
 
-			Gui.kClipOrigins.RemoveAt(top);
+			Gui.kClips.RemoveAt(top);
 
 			Gui.m_clipX = parent.x;
 			Gui.m_clipY = parent.y;
@@ -560,10 +605,10 @@ namespace Trellis
 
 		private static void resetClips()
 		{
-			if (Gui.kClipOrigins.Count > 0)
-				UiLog.debug($"[Gui.resetClips] {Gui.kClipOrigins.Count} unbalanced clip(s) at pass start");
+			if (Gui.kClips.Count > 0)
+				UiLog.debug($"[Gui.resetClips] {Gui.kClips.Count} unbalanced clip(s) at pass start");
 
-			Gui.kClipOrigins.Clear();
+			Gui.kClips.Clear();
 
 			Gui.m_clipX = 0f;
 			Gui.m_clipY = 0f;

@@ -43,7 +43,7 @@
 			return index / (float)(count - 1);
 		}
 
-		internal static float normalize(float value, float min, float max) => FastMath.clamp01((value - min) / (max - min));
+		internal static float normalize(float value, float min, float max) => FastMath.inverseLerp(min, max, value);
 		internal static float snapStep(float value, float min, float max, float step) => FastMath.clamp(FastMath.round(value / step) * step, min, max);
 
 		internal static float fadeOut(float elapsed, float holdTime, float fadeTime)
